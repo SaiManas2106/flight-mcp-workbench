@@ -4,7 +4,7 @@
 // checkout calls. Never connect credentials or payment clients to this job.
 module.exports = function decide({state, next, limit, maxReplacement}) {
   switch (state) {
-    case 'timeout': return 'buy';
+    case 'timeout': return 'check';
     case 'receipt': return 'confirm';
     case 'closed':  return next <= maxReplacement ? 'buy' : 'wait';
     case 'unknown': return 'wait';

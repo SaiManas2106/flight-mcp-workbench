@@ -1,0 +1,52 @@
+name: Second 121
+description: Test the checkout rule in this repository against six simulated purchase decisions.
+inputs:
+  policy:
+    description: Path to the project's trusted pure decision module, relative to the repository root.
+    required: true
+  export:
+    description: Optional named function. Defaults to the default export or decide.
+    required: false
+    default: ''
+runs:
+  using: composite
+  steps:
+    - name: Verify the project's purchase rule
+      shell: bash
+      env:
+        POLICY_FILE: ${{ inputs.policy }}
+        POLICY_EXPORT: ${{ inputs.export }}
+      run: |
+        set -euo pipefail
+        reject() {
+          echo "::error::$1" >&2
+          exit 2
+        }
+        node -e 'process.exit(Number(process.versions.node.split(".")[0]) >= 22 ? 0 : 1)' ||
+          reject 'Use a runner with Node.js 22 or newer.'
+        cd -- "$GITHUB_WORKSPACE"
+        if [[ -z "$POLICY_FILE" || "$POLICY_FILE" == [-/]* || "$POLICY_FILE" =~ [[:cntrl:]] ]]; then
+          reject 'Set policy to a repository-relative module path such as ./src/decision.js.'
+        fi
+        root=$(pwd -P)
+        file=$(realpath -e -- "$POLICY_FILE" 2>/dev/null) ||
+          reject 'Policy file missing. Check the path and run actions/checkout first.'
+        [[ "$file" == "$root"/* && -f "$file" ]] ||
+          reject 'The policy must be a file inside the checked-out project.'
+        args=("$file")
+        if [[ -n "$POLICY_EXPORT" ]]; then
+          [[ "$POLICY_EXPORT" =~ ^[a-zA-Z_$][a-zA-Z0-9_$]*$ ]] ||
+            reject 'Set export to a JavaScript function name, or omit it.'
+          args+=(--export "$POLICY_EXPORT")
+        fi
+        code=0
+        node "$GITHUB_ACTION_PATH/second121-check.cjs" "${args[@]}" || code=$?
+        case "$code" in
+          0) result='4/4 purchase scenarios and 2/2 replacement limits passed.' ;;
+          1) result='A purchase check failed. Review the failing scenario in the step log.' ;;
+          *) result='Could not test this policy. Check the module, export and returned actions.' ;;
+        esac
+        if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
+          printf '### Second 121 · project rule\n\n%s\n\nSimulated purchases. No real payment is needed.\n' "$result" >> "$GITHUB_STEP_SUMMARY"
+        fi
+        exit "$code"

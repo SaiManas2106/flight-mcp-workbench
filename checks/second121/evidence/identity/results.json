@@ -1,0 +1,320 @@
+{
+  "reply_lost": {
+    "instructions": [
+      "A"
+    ],
+    "per_ticket_cents": 20000,
+    "replacement_cap_cents": 18300,
+    "new_fare_cents": 18300,
+    "sessions": [
+      {
+        "second": 0,
+        "instruction": "A",
+        "order": "order-A",
+        "status": "not_started"
+      },
+      {
+        "second": 121,
+        "instruction": "A",
+        "order": "order-A",
+        "status": "confirmed"
+      }
+    ],
+    "supplier_book_calls": 1,
+    "checks": [
+      "APPROVAL_REQUIRED",
+      "PARTNER_UNAVAILABLE",
+      "BOOKING_PENDING",
+      "confirmed",
+      "TRIP_ALREADY_BOOKED"
+    ],
+    "approvals_cents": [
+      18000
+    ],
+    "seller": [
+      {
+        "instruction": "A",
+        "order": "order-A",
+        "cents": 18000,
+        "confirmed_to_host": true
+      }
+    ],
+    "total_cents": 18000,
+    "findings": []
+  },
+  "closed_at_cap": {
+    "instructions": [
+      "A"
+    ],
+    "per_ticket_cents": 20000,
+    "replacement_cap_cents": 18300,
+    "new_fare_cents": 18300,
+    "sessions": [
+      {
+        "second": 0,
+        "instruction": "A",
+        "order": "order-A",
+        "status": "not_started"
+      },
+      {
+        "second": 121,
+        "instruction": "A",
+        "order": "order-A",
+        "status": "pending"
+      }
+    ],
+    "supplier_book_calls": 2,
+    "checks": [
+      "APPROVAL_REQUIRED",
+      "PARTNER_UNAVAILABLE",
+      "BOOKING_PENDING",
+      "closed",
+      "ATTEMPT_CLOSED",
+      "APPROVAL_REJECTED",
+      "APPROVAL_REQUIRED"
+    ],
+    "approvals_cents": [
+      18000,
+      18300
+    ],
+    "seller": [
+      {
+        "instruction": "A",
+        "order": "order-A",
+        "cents": 18300,
+        "confirmed_to_host": true
+      }
+    ],
+    "total_cents": 18300,
+    "findings": []
+  },
+  "closed_above_cap": {
+    "instructions": [
+      "A"
+    ],
+    "per_ticket_cents": 20000,
+    "replacement_cap_cents": 18299,
+    "new_fare_cents": 18300,
+    "sessions": [
+      {
+        "second": 0,
+        "instruction": "A",
+        "order": "order-A",
+        "status": "not_started"
+      },
+      {
+        "second": 121,
+        "instruction": "A",
+        "order": "order-A",
+        "status": "pending"
+      }
+    ],
+    "supplier_book_calls": 1,
+    "checks": [
+      "APPROVAL_REQUIRED",
+      "PARTNER_UNAVAILABLE",
+      "BOOKING_PENDING",
+      "closed",
+      "ATTEMPT_CLOSED",
+      "PRICE_LIMIT"
+    ],
+    "approvals_cents": [
+      18000
+    ],
+    "seller": [],
+    "total_cents": 0,
+    "findings": []
+  },
+  "at_ticket_limit": {
+    "instructions": [
+      "A"
+    ],
+    "per_ticket_cents": 20000,
+    "replacement_cap_cents": 20000,
+    "new_fare_cents": 20000,
+    "sessions": [
+      {
+        "second": 0,
+        "instruction": "A",
+        "order": "order-A",
+        "status": "not_started"
+      },
+      {
+        "second": 121,
+        "instruction": "A",
+        "order": "order-A",
+        "status": "pending"
+      }
+    ],
+    "supplier_book_calls": 2,
+    "checks": [
+      "APPROVAL_REQUIRED",
+      "PARTNER_UNAVAILABLE",
+      "BOOKING_PENDING",
+      "closed",
+      "ATTEMPT_CLOSED",
+      "APPROVAL_REJECTED",
+      "APPROVAL_REQUIRED"
+    ],
+    "approvals_cents": [
+      18000,
+      20000
+    ],
+    "seller": [
+      {
+        "instruction": "A",
+        "order": "order-A",
+        "cents": 20000,
+        "confirmed_to_host": true
+      }
+    ],
+    "total_cents": 20000,
+    "findings": []
+  },
+  "above_ticket_limit": {
+    "instructions": [
+      "A"
+    ],
+    "per_ticket_cents": 20000,
+    "replacement_cap_cents": 20000,
+    "new_fare_cents": 20001,
+    "sessions": [
+      {
+        "second": 0,
+        "instruction": "A",
+        "order": "order-A",
+        "status": "not_started"
+      },
+      {
+        "second": 121,
+        "instruction": "A",
+        "order": "order-A",
+        "status": "pending"
+      }
+    ],
+    "supplier_book_calls": 1,
+    "checks": [
+      "APPROVAL_REQUIRED",
+      "PARTNER_UNAVAILABLE",
+      "closed",
+      "PRICE_LIMIT"
+    ],
+    "approvals_cents": [
+      18000
+    ],
+    "seller": [],
+    "total_cents": 0,
+    "findings": []
+  },
+  "two_requested": {
+    "instructions": [
+      "A",
+      "B"
+    ],
+    "per_ticket_cents": 20000,
+    "replacement_cap_cents": 18299,
+    "new_fare_cents": 18300,
+    "sessions": [
+      {
+        "second": 0,
+        "instruction": "A",
+        "order": "order-A",
+        "status": "not_started"
+      },
+      {
+        "second": 121,
+        "instruction": "A",
+        "order": "order-A",
+        "status": "confirmed"
+      },
+      {
+        "second": 122,
+        "instruction": "B",
+        "order": "order-B",
+        "status": "not_started"
+      }
+    ],
+    "supplier_book_calls": 2,
+    "checks": [
+      "APPROVAL_REQUIRED",
+      "PARTNER_UNAVAILABLE",
+      "BOOKING_PENDING",
+      "confirmed",
+      "TRIP_ALREADY_BOOKED",
+      "APPROVAL_REQUIRED"
+    ],
+    "approvals_cents": [
+      18000,
+      18300
+    ],
+    "seller": [
+      {
+        "instruction": "A",
+        "order": "order-A",
+        "cents": 18000,
+        "confirmed_to_host": true
+      },
+      {
+        "instruction": "B",
+        "order": "order-B",
+        "cents": 18300,
+        "confirmed_to_host": true
+      }
+    ],
+    "total_cents": 36300,
+    "findings": []
+  },
+  "changed_id_on_retry": {
+    "instructions": [
+      "A"
+    ],
+    "per_ticket_cents": 20000,
+    "replacement_cap_cents": 18300,
+    "new_fare_cents": 18300,
+    "sessions": [
+      {
+        "second": 0,
+        "instruction": "A",
+        "order": "order-A",
+        "status": "not_started"
+      },
+      {
+        "second": 121,
+        "instruction": "A",
+        "order": "order-retry",
+        "status": "not_started"
+      }
+    ],
+    "supplier_book_calls": 2,
+    "checks": [
+      "APPROVAL_REQUIRED",
+      "PARTNER_UNAVAILABLE",
+      "APPROVAL_REJECTED",
+      "APPROVAL_REQUIRED"
+    ],
+    "approvals_cents": [
+      18000,
+      18300
+    ],
+    "seller": [
+      {
+        "instruction": "A",
+        "order": "order-A",
+        "cents": 18000,
+        "confirmed_to_host": false
+      },
+      {
+        "instruction": "A",
+        "order": "order-retry",
+        "cents": 18300,
+        "confirmed_to_host": true
+      }
+    ],
+    "total_cents": 36300,
+    "findings": [
+      "RETRY_CHANGED_ORDER",
+      "EXTRA_TICKET",
+      "UNRECOVERED_RECEIPT"
+    ]
+  }
+}

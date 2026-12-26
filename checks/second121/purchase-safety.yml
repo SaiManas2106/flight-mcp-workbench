@@ -13,6 +13,6 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: '22'
-      - uses: SaiManas2106/flight-mcp-workbench/checks/second121@46908bbce8fd55e6d0ab32005dd312c3e225fdf5
+      - uses: SaiManas2106/flight-mcp-workbench/checks/second121@872139989554f96f304c492d66d73ffd2af62355
         with:
           policy: ./src/decision.js

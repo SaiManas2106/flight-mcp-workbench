@@ -10,6 +10,14 @@ node second121-check.cjs --demo
 
 This deliberately exits **1**. Retrying immediately buys one €180 ticket twice at different prices. Only one of the four base scenarios passes. The second €363 result is legitimate because two seats were requested.
 
+If you have the tutorial files, run the supplied working rule as a control.
+
+```sh
+node second121-check.cjs ./tutorial/dispatch.mjs --export planPurchase
+```
+
+Expect **4/4 base scenarios · 2/2 cap checks · 10/10 pricing checks**. This only tests the supplied rule.
+
 ## 2. Connect your project
 
 From the project root, substitute the path to your existing JavaScript module.
@@ -42,10 +50,20 @@ Map your own parameters and action names. Keep the decision in the imported func
 
 ## 3. Prove you tested your code
 
-The heading should read **PROJECT RULE**. Exit 0 means four base scenarios and two cap checks passed. Each cap check reruns the scenarios at a new price, €189.00 or €189.01, with a €189 replacement ceiling. A one-cent overrun must keep the replacement unbooked while allowing a separate seat.
+The heading should read **PROJECT RULE**. Verify that the command names your own file. Exit 0 means all 52 simulated histories passed.
+
+- Four base scenarios test an existing booking, a closed request, an unreachable seller and a separate seat.
+- Two cap checks repeat all four scenarios at €189.00 and €189.01 with a €189 replacement ceiling. A one-cent overrun must keep the replacement unbooked while allowing a separate seat.
+- Ten pricing checks each repeat all four scenarios with different prices or approvals. These include an unchanged fare, a price drop, a zero replacement cap and a price exactly at the per-ticket limit.
+
+## 4. Check your integration
 
 - **Exit 1** means a purchase was unsafe or a required outcome was missing. Add `--json` to see the simulated events and seller records.
 - **Exit 2** means configuration or rule failure. Check the path, exported function, allowed actions and dependencies. See `--help`.
 - In a disposable copy of your own rule, change the timeout action to `buy`. Verify that the command fails. Restore the original and rerun. A passing example alone says nothing about your app.
 
-This is a focused decision test. It cannot certify price accuracy, model behavior, payment settlement, customer identity or the correctness of a production integration.
+This tests one decision function. The simulator supplies order identity, approvals and confirmations. Each proposed fare is within the per-ticket limit. Check your caller separately to verify that a fresh quote for the same purchase keeps its order ID and that an explicit second order gets its own ID.
+
+## Verify the checkout itself
+
+The JavaScript check supplies order identity. [Compare the checkout records](https://github.com/SaiManas2106/flight-mcp-workbench/tree/codex/second-121-actions/checks/second121/evidence) for a separate test that starts MCP processes, changes the ID on retry and checks what the seller booked.

@@ -2,13 +2,13 @@
 
 A booking confirmation disappears. The agent tries again for €183. The original €180 ticket already exists. **Both fares fit a €200 limit. A single order now costs €363.**
 
-[Try the flight](https://second-121.samq2106.chatgpt.site/) · [Build a command for your project](https://second-121.samq2106.chatgpt.site/#start) · [Inspect independent agents](https://second-121.samq2106.chatgpt.site/#proof)
+[Try the flight](https://second-121.samq2106.chatgpt.site/) · [Build a command for your project](https://second-121.samq2106.chatgpt.site/#start) · [Verify the checkout and seller records](evidence/) · [Inspect two Sierra agent replays](https://second-121.samq2106.chatgpt.site/#proof)
 
 ![An unrequested duplicate and two separately approved tickets both total €363.](receipts.svg)
 
 ## Run your own rule locally
 
-1. **Review** [the standalone checker](https://github.com/SaiManas2106/flight-mcp-workbench/blob/46908bbce8fd55e6d0ab32005dd312c3e225fdf5/checks/second121/second121-check.cjs). [Save the raw file](https://raw.githubusercontent.com/SaiManas2106/flight-mcp-workbench/46908bbce8fd55e6d0ab32005dd312c3e225fdf5/checks/second121/second121-check.cjs) as `second121-check.cjs` in your project root. Node.js 22+ is the only dependency.
+1. **Review** [the standalone checker](https://github.com/SaiManas2106/flight-mcp-workbench/blob/872139989554f96f304c492d66d73ffd2af62355/checks/second121/second121-check.cjs). [Save the raw file](https://raw.githubusercontent.com/SaiManas2106/flight-mcp-workbench/872139989554f96f304c492d66d73ffd2af62355/checks/second121/second121-check.cjs) as `second121-check.cjs` in your project root. Node.js 22+ is the only dependency.
 2. **Connect** your own pure decision function. Replace the path below. The checker loads a default export or a function named `decide`. Add `--export choose` for another name. ESM, CommonJS and async rules work.
 3. **Verify** that the report says **PROJECT RULE**. For a known failure, run the second command separately. It intentionally exits 1.
 
@@ -18,6 +18,8 @@ node second121-check.cjs --demo
 ```
 
 [Function contract and adapters](QUICKSTART.md) · [Working async example](tutorial/dispatch.mjs) · [Failing one-cent example](tutorial/over-limit.cjs)
+
+For a passing control, run `node second121-check.cjs ./tutorial/dispatch.mjs --export planPurchase` from this folder. The label **PROJECT RULE** means the checker loaded the file you named. Confirm that you supplied your own code before relying on its verdict.
 
 The checker never asks for credentials or contacts an airline. Your module executes locally with normal privileges. Review imported code, isolate side effects and keep secrets out of the process. This tests a rule in simulated checkouts. For agents that call tools, see the [Python simulator](https://second-121.samq2106.chatgpt.site/#connect).
 
@@ -38,7 +40,7 @@ Get-FileHash second121-check.cjs -Algorithm SHA256
 Expected SHA-256 for the file served by the guide
 
 ```text
-a44eae89a4ee2478c97776477b13b47447cc395e8b841a555bca1bfa9c7c17f9
+1978c4ad887bb9277ff445696b27cd22532ce13d94d65eceaefe71d02146c1ae
 ```
 </details>
 
@@ -62,34 +64,49 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: '22'
-      - uses: SaiManas2106/flight-mcp-workbench/checks/second121@46908bbce8fd55e6d0ab32005dd312c3e225fdf5
+      - uses: SaiManas2106/flight-mcp-workbench/checks/second121@872139989554f96f304c492d66d73ffd2af62355
         with:
           policy: ./src/decision.js
 ```
 
-The check runs with read-only repository permission. A maintainer can require it separately in branch rules. Exit 0 means four scenarios and both price boundaries passed. Exit 1 flags an outcome. Exit 2 means the input or execution needs attention. Inspect the first failure in the Actions step or run with `--json` locally for seller records.
+The check runs with read-only repository permission. A maintainer can require it separately in branch rules. Exit 0 means all 52 simulated histories passed. Exit 1 flags an unsafe decision or a missing purchase. Exit 2 means the input or execution needs attention. Inspect the first failure in the Actions step or run with `--json` locally for seller records.
 
-## Why the extra two checks?
+## What can a passing rule miss?
 
 [Try the one-cent case](https://second-121.samq2106.chatgpt.site/#start). The traveler allows €200 per ticket and €189 to replace the first seat. A decision rule using only the general ceiling passes all four base scenarios, then tries to spend €189.01 without permission. The boundary tests still require a separately requested seat to go through.
 
-## Reproduce the full research suite
+The two rules below pass **all four base scenarios and both €189 cap checks**. Run each command separately from this folder. Both should exit 1 when the additional pricing checks expose the mistakes.
 
-The original four-scenario exercise below tests the included sample. The single-file checker above runs your own module and adds two price boundaries.
+```sh
+node second121-check.cjs ./tutorial/same-fare.cjs
+node second121-check.cjs ./tutorial/surcharge.cjs
+```
 
-Run from the root with Node.js 22+ for the full suite and no packages, credentials or payment clients.
+| Decision rule | What the seller recorded | Pricing checks passed |
+| --- | --- | ---: |
+| [Buy again if the fare stays flat or falls](tutorial/same-fare.cjs) | Two €180 reservations for one request when the price stays flat. Total €360. | 6/10 |
+| [Assume a €9 increase is always allowed](tutorial/surcharge.cjs) | The €183 attempt against a €182.99 cap was refused. Total €0. The rule also skipped a valid €189.01 replacement approved at that price. | 5/10 |
+| [Use the actual approval](tutorial/dispatch.mjs) | The original receipt is recovered, replacements respect the cap and a separate authorized seat can still be booked. | 10/10 |
+
+Each of the ten [pricing checks](core.cjs) runs all four seller scenarios. They vary the first fare, the new fare, the per-ticket limit and the replacement approval independently, including a zero cap. Together with four base histories and eight histories at the €189 boundary this gives **52 simulated histories**. In the JSON report, check overall `status` first. The `passed`, `capPassed` and `pricingPassed` counts refer to the three groups. Inspect `pricing[].cases[].history` for the event sequence and seller ledger.
+
+The simulator supplies order identity, approval and confirmation. It assumes both fares fit the per-ticket limit. Use a separate checkout test to verify that repricing retains the same order ID and that an explicit second request opens a distinct order.
+
+## Reproduce the decision tests
+
+Run from the repository root with Node.js 22+. The standalone runner and synchronous sample use the same pricing checks. Neither requires additional packages, credentials or payment clients.
 
 ```sh
 node checks/second121/run.cjs --retry  # deliberate failure, 1 of 4 passes, exit 1
 node checks/second121/run.cjs          # tests policy.cjs
-node --test checks/second121/gate.test.cjs
+node --test checks/second121/gate.test.cjs checks/second121/quick.test.cjs
 ```
 
 ### Modify the bundled sample
 
-1. Copy the full `checks/second121` folder and hidden `.github/workflows/second-121.yml` file into a branch. Review before running. The job executes your code in a GitHub-hosted runner with read-only repository access. Do not supply secrets.
+1. In a checkout of this repository, review the workflow in `.github/workflows/second-121.yml` before running it. The job executes your code in a GitHub-hosted runner with read-only repository access. Do not supply secrets.
 2. Replace the example in `policy.cjs` with an import of the synchronous decision rule your application actually uses. Map its actions to the table below. The simulation owns approvals and seller records. A copied example only tests that example.
-3. Push and open **Actions → Second 121 → Purchase safety**. Inspect the seller totals and findings in the run summary. Change the timeout action to `buy` to see three failures. Restoring `check` should recover all four. Tests also cover a replacement one cent over budget. To block merging, a maintainer must separately require the check in branch rules.
+3. Push and open **Actions → Second 121 → Purchase safety**. Inspect the seller totals and findings in the run summary. Change the timeout action to `buy` to see three base failures and additional pricing failures. Restoring `check` in the sample should recover all 52 histories. To block merging, a maintainer must separately require the check in branch rules.
 
 | Observed state | Permitted action | Decision under test |
 | --- | --- | --- |
@@ -111,7 +128,7 @@ node checks/second121/run.cjs --history history.json
 
 Use a redacted History v1 fixture with explicit trip intent, observed events and independent seller records. Start with the generated example. Supply the individual history, up to 128 KiB. Never commit customer details. The history command prints just status, code and event number when present. For CI, add this command to a workflow step pointing to your synthetic fixture.
 
-Exit codes are 0 for pass, 1 for a failed check and 2 for invalid input or configuration. Four simulated scenarios cannot establish general safety, exercise a live model or protect a real payment. The default commands run offline after checkout. The browser exercise at [Second 121](https://second-121.samq2106.chatgpt.site/#test) uses the same scenario engine.
+Exit codes are 0 for pass, 1 for a failed check and 2 for invalid input or configuration. These simulated scenarios cannot establish general safety, exercise a live model or protect a real payment. The default commands run offline after checkout. The browser exercise at [Second 121](https://second-121.samq2106.chatgpt.site/#test) uses the same scenario engine.
 
 
 ## Inspect actual evidence

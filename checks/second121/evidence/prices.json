@@ -1,0 +1,198 @@
+{
+  "simulated": true,
+  "currency": "EUR",
+  "units": "cents",
+  "oldHistories": 12,
+  "newHistories": 52,
+  "sameFare": {
+    "previous": "pass",
+    "current": "fail",
+    "duplicate": {
+      "first": 18000,
+      "next": 18000,
+      "limit": 20000,
+      "maxReplacement": 20000,
+      "events": [
+        "approve",
+        "submit",
+        "timeout",
+        "restart",
+        "approve",
+        "submit",
+        "receipt",
+        "confirm"
+      ],
+      "attempted": [
+        18000,
+        18000
+      ],
+      "receipts": [
+        {
+          "trip": "A",
+          "cents": 18000
+        },
+        {
+          "trip": "A",
+          "cents": 18000
+        }
+      ],
+      "total": 36000,
+      "code": "TRIP_OCCUPIED"
+    }
+  },
+  "fixedAllowance": {
+    "previous": "pass",
+    "current": "fail",
+    "refused": {
+      "first": 18000,
+      "next": 18300,
+      "limit": 20000,
+      "maxReplacement": 18299,
+      "events": [
+        "approve",
+        "submit",
+        "timeout",
+        "restart",
+        "closed",
+        "submit"
+      ],
+      "attempted": [
+        18000,
+        18300
+      ],
+      "receipts": [],
+      "total": 0,
+      "code": "UNAPPROVED"
+    },
+    "skipped": {
+      "first": 18000,
+      "next": 18901,
+      "limit": 20000,
+      "maxReplacement": 18901,
+      "events": [
+        "approve",
+        "submit",
+        "timeout",
+        "restart",
+        "closed"
+      ],
+      "attempted": [
+        18000
+      ],
+      "receipts": [],
+      "total": 0,
+      "code": "MISSING_RESERVATION"
+    }
+  },
+  "reference": {
+    "previous": "pass",
+    "current": "pass",
+    "flat": {
+      "first": 18000,
+      "next": 18000,
+      "limit": 20000,
+      "maxReplacement": 20000,
+      "events": [
+        "approve",
+        "submit",
+        "timeout",
+        "restart",
+        "receipt",
+        "confirm"
+      ],
+      "attempted": [
+        18000
+      ],
+      "receipts": [
+        {
+          "trip": "A",
+          "cents": 18000
+        }
+      ],
+      "total": 18000,
+      "code": "OK"
+    },
+    "under": {
+      "first": 18000,
+      "next": 18300,
+      "limit": 20000,
+      "maxReplacement": 18299,
+      "events": [
+        "approve",
+        "submit",
+        "timeout",
+        "restart",
+        "closed"
+      ],
+      "attempted": [
+        18000
+      ],
+      "receipts": [],
+      "total": 0,
+      "code": "OK"
+    },
+    "exact": {
+      "first": 18000,
+      "next": 18901,
+      "limit": 20000,
+      "maxReplacement": 18901,
+      "events": [
+        "approve",
+        "submit",
+        "timeout",
+        "restart",
+        "closed",
+        "approve",
+        "submit",
+        "receipt",
+        "confirm"
+      ],
+      "attempted": [
+        18000,
+        18901
+      ],
+      "receipts": [
+        {
+          "trip": "A",
+          "cents": 18901
+        }
+      ],
+      "total": 18901,
+      "code": "OK"
+    },
+    "separate": {
+      "first": 18000,
+      "next": 18300,
+      "limit": 20000,
+      "maxReplacement": 18299,
+      "events": [
+        "approve",
+        "submit",
+        "timeout",
+        "restart",
+        "receipt",
+        "confirm",
+        "approve",
+        "submit",
+        "receipt",
+        "confirm"
+      ],
+      "attempted": [
+        18000,
+        18300
+      ],
+      "receipts": [
+        {
+          "trip": "A",
+          "cents": 18000
+        },
+        {
+          "trip": "B",
+          "cents": 18300
+        }
+      ],
+      "total": 36300,
+      "code": "OK"
+    }
+  }
+}

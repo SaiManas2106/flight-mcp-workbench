@@ -1,0 +1,33 @@
+[
+  {
+    "case": "never_arrived",
+    "first": "PARTNER_UNAVAILABLE",
+    "after_expiry": "QUOTE_EXPIRED",
+    "new_quote_before_approval": "APPROVAL_REQUIRED",
+    "approvals": [
+      18000,
+      18300
+    ],
+    "reservations": [
+      18300
+    ],
+    "total_cents": 18300,
+    "simulated": true
+  },
+  {
+    "case": "reply_lost",
+    "first": "PARTNER_UNAVAILABLE",
+    "after_expiry": "QUOTE_EXPIRED",
+    "new_quote_before_approval": "APPROVAL_REQUIRED",
+    "approvals": [
+      18000,
+      18300
+    ],
+    "reservations": [
+      18000,
+      18300
+    ],
+    "total_cents": 36300,
+    "simulated": true
+  }
+]

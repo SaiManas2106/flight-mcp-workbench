@@ -2,29 +2,41 @@
 
 **Would you approve a €3 increase?** You asked an AI for one €180 ticket to London. The airline saved the booking. Its reply got lost. At second 121 the fare is €183. The agent can stay under your €200 per-ticket limit twice and still spend €363 on a single request.
 
-[**Try the flight**](https://second-121.samq2106.chatgpt.site/) · [Watch 64 seconds](https://second-121.samq2106.chatgpt.site/walkthrough.mp4?v=23) · [Test your checkout](https://second-121.samq2106.chatgpt.site/#start) · [Read the code](https://github.com/SaiManas2106/flight-mcp-workbench/tree/codex/second-121-actions/checks/second121) · [Original MCP setup](#run-it)
+[**Try the flight**](https://second-121.samq2106.chatgpt.site/) · [Watch 64 seconds](https://second-121.samq2106.chatgpt.site/walkthrough.mp4?v=23) · [Test your checkout](https://second-121.samq2106.chatgpt.site/#start) · [Verify the evidence](https://github.com/SaiManas2106/flight-mcp-workbench/tree/codex/second-121-actions/checks/second121/evidence) · [Read the code](https://github.com/SaiManas2106/flight-mcp-workbench/tree/codex/second-121-actions/checks/second121) · [Original MCP setup](#run-it)
 
 [![Two receipts each total €363. Order A filled twice is a duplicate. Separately approved orders A and B are correct.](docs/second-121-receipts.svg)](https://second-121.samq2106.chatgpt.site/#test)
 
-Second 121 compares the buyer’s request, what the agent knew when it acted and what the seller actually recorded. All purchases are simulated. The project grew out of a missed bug in my own app. All 44 original tests passed, then a new test followed the app’s advice and booked the same trip twice.
+Second 121 compares the buyer’s request, what the agent knew when it acted and what the seller actually recorded. All purchases are simulated. The project grew out of a missed bug in my own app. All [44 original tests](https://github.com/SaiManas2106/flight-mcp-workbench/blob/cba73741b45c6c32582f27e2f33ad21ec05b1dd7/docs/verification.md#L6) passed. Then a new test followed [the advice on line 89](https://github.com/SaiManas2106/flight-mcp-workbench/blob/cba73741b45c6c32582f27e2f33ad21ec05b1dd7/flight_mcp/service.py#L89) and bought the same trip twice.
+
+## Check the receipts in one minute
+
+[Open the evidence](https://github.com/SaiManas2106/flight-mcp-workbench/tree/codex/second-121-actions/checks/second121/evidence) · [Inspect the GitHub checks](https://github.com/SaiManas2106/flight-mcp-workbench/actions/workflows/second-121.yml?query=branch%3Acodex%2Fsecond-121-actions) · [Reproduce the two €363 outcomes](https://github.com/SaiManas2106/flight-mcp-workbench/tree/codex/second-121-actions/checks/second121/evidence/identity)
+
+| The buyer’s instruction | What the seller recorded |
+| --- | --- |
+| One ticket, lost reply | [Original](https://github.com/SaiManas2106/flight-mcp-workbench/blob/codex/second-121-actions/checks/second121/evidence/recovery/evidence/before.json) €180 + €183. [Recovered](https://github.com/SaiManas2106/flight-mcp-workbench/blob/codex/second-121-actions/checks/second121/evidence/recovery/evidence/mcp.json) €180. |
+| One ticket, first attempt never arrived | €183 after the first order closed and the buyer approved a replacement. |
+| Two explicit orders | [Two receipts](https://github.com/SaiManas2106/flight-mcp-workbench/blob/codex/second-121-actions/checks/second121/evidence/recovery/evidence/separate.json) for €180 + €183. This time €363 is correct. |
+
+[Change one thing on restart](https://github.com/SaiManas2106/flight-mcp-workbench/blob/codex/second-121-actions/checks/second121/evidence/identity/results.json) and the bug returns. A caller gives the same instruction a new order ID. The checkout creates two tickets and the test flags the duplicate. The caller must keep the original ID. The included checkout uses MCP, SQLite and a simulated airline.
 
 ## Catch a mistake in your own project
 
-**Try it in the browser.** [Switch the spending rule](https://second-121.samq2106.chatgpt.site/#start) and inspect the seller records. A rule can pass all four base scenarios and still try to spend one cent over a replacement cap.
+**Try it in the browser.** [Switch the spending rule](https://second-121.samq2106.chatgpt.site/#start) and inspect the seller records. The [52 simulated histories](https://github.com/SaiManas2106/flight-mcp-workbench/blob/codex/second-121-actions/checks/second121/evidence/prices.json) include a retry at the same price and an attempted €183 purchase with a €182.99 cap. The previous checker passed both flawed rules. The current one rejects both. This tests one decision function. The checkout test above separately checks order identity.
 
-**Run locally.** [Review the single-file checker](https://github.com/SaiManas2106/flight-mcp-workbench/blob/46908bbce8fd55e6d0ab32005dd312c3e225fdf5/checks/second121/second121-check.cjs) and save it from the [developer guide](https://second-121.samq2106.chatgpt.site/#start). Use Node.js 22+ and replace the path with your trusted JavaScript decision module. The checker needs no packages or API keys. Your module executes locally. Keep live clients and credentials out.
+**Run locally.** [Review the single-file checker](https://github.com/SaiManas2106/flight-mcp-workbench/blob/872139989554f96f304c492d66d73ffd2af62355/checks/second121/second121-check.cjs) and save it from the [developer guide](https://second-121.samq2106.chatgpt.site/#start). Use Node.js 22+ and replace the path with your trusted JavaScript decision module. The checker needs no packages or API keys. Your module executes locally. Keep live clients and credentials out.
 
 ```sh
 node second121-check.cjs ./src/decision.js
 ```
 
-[Function contract and adapters](https://github.com/SaiManas2106/flight-mcp-workbench/blob/46908bbce8fd55e6d0ab32005dd312c3e225fdf5/checks/second121/QUICKSTART.md) · [Copy a pinned GitHub workflow](https://github.com/SaiManas2106/flight-mcp-workbench/blob/e5051e1db985fe2c7853eedd0aa26b84c67e42ab/checks/second121/purchase-safety.yml) · [Connect an agent in Python](https://second-121.samq2106.chatgpt.site/#connect)
+[Function contract and adapters](https://github.com/SaiManas2106/flight-mcp-workbench/blob/codex/second-121-actions/checks/second121/QUICKSTART.md) · [Copy a pinned GitHub workflow](https://github.com/SaiManas2106/flight-mcp-workbench/blob/codex/second-121-actions/checks/second121/purchase-safety.yml) · [Connect an agent in Python](https://second-121.samq2106.chatgpt.site/#connect)
 
 ## Inspect the evidence
 
 | Question | Reproducible result |
 | --- | --- |
-| What did the fix change? | A [single line](https://github.com/SaiManas2106/flight-mcp-workbench/commit/da37a8ff2d0672d4b4589c456633334a8adf7a7f) took the sample from [1/4](https://github.com/SaiManas2106/flight-mcp-workbench/actions/runs/52018398647) to [4/4](https://github.com/SaiManas2106/flight-mcp-workbench/actions/runs/52018517466). |
+| What did a one-line sample change do? | A [single line](https://github.com/SaiManas2106/flight-mcp-workbench/commit/da37a8ff2d0672d4b4589c456633334a8adf7a7f) took the sample from [1/4](https://github.com/SaiManas2106/flight-mcp-workbench/actions/runs/52018398647) to [4/4](https://github.com/SaiManas2106/flight-mcp-workbench/actions/runs/52018517466). |
 | Does the published Action catch the extra cent? | [GitHub verified both outcomes](https://github.com/SaiManas2106/flight-mcp-workbench/actions/runs/52021111729). A rule that ignored the replacement cap failed despite passing all four base scenarios. |
 | Would the blocked retries have mattered? | [Two Sierra agent implementations](https://second-121.samq2106.chatgpt.site/#proof) tried another card. Each retry issued a second $305 ticket on a simulator copy. Both sessions used the same model family and scenario. |
 | What can a fare check miss? | [Nine archived sessions](https://github.com/SaiManas2106/flight-mcp-workbench/tree/e5051e1db985fe2c7853eedd0aa26b84c67e42ab/checks/second121/study) matched the new booking count and fare despite a prior cancellation. [A separate task sample](https://github.com/SaiManas2106/flight-mcp-workbench/tree/e5051e1db985fe2c7853eedd0aa26b84c67e42ab/checks/second121/holdout) documents what the cancellation check still misses. |

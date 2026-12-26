@@ -40,6 +40,8 @@ jobs:
         run: node checks/second121/build-quick.cjs --check
       - name: Exercise standalone CLI from temporary apps
         run: node --test checks/second121/quick.test.cjs
+      - name: Reproduce two false passes with the previous and current checkers
+        run: node checks/second121/evidence/prices.cjs
       - name: Exercise local composite action with the project rule
         uses: ./checks/second121
         with:
@@ -55,14 +57,14 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: '22'
-      - uses: SaiManas2106/flight-mcp-workbench/checks/second121@46908bbce8fd55e6d0ab32005dd312c3e225fdf5
+      - uses: SaiManas2106/flight-mcp-workbench/checks/second121@872139989554f96f304c492d66d73ffd2af62355
         with:
           policy: ./checks/second121/tutorial/dispatch.mjs
           export: planPurchase
       - name: Confirm the action rejects a one-cent overrun
         id: negative
         continue-on-error: true
-        uses: SaiManas2106/flight-mcp-workbench/checks/second121@46908bbce8fd55e6d0ab32005dd312c3e225fdf5
+        uses: SaiManas2106/flight-mcp-workbench/checks/second121@872139989554f96f304c492d66d73ffd2af62355
         with:
           policy: ./checks/second121/tutorial/over-limit.cjs
       - name: Fail if the negative control passed
@@ -76,3 +78,43 @@ jobs:
           node second121-check.cjs ./tutorial/over-limit.cjs --json > "$RUNNER_TEMP/second121.json" || result=$?
           test "$result" = 1
           node -e "const r=require(process.argv[1]);require('node:assert/strict').deepEqual([r.status,r.passed,r.capPassed,r.caps[1].cases[1].result.code],['fail',4,1,'UNAPPROVED'])" "$RUNNER_TEMP/second121.json"
+
+  checkout-recovery:
+    name: Verify the original duplicate and checkout order identity
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: checks/second121/evidence
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: '3.12'
+      - name: Install the pinned simulator and test dependencies
+        run: python -m pip install './original[test]'
+      - name: Check six valid outcomes and detect the changed order ID after restart
+        run: python -B identity/check.py
+      - name: Verify the broken caller fails for the expected reason
+        run: |
+          status=0
+          python -B identity/check.py --mutate > "$RUNNER_TEMP/changed-id.json" || status=$?
+          test "$status" = 1
+          python - "$RUNNER_TEMP/changed-id.json" <<'PY'
+          import json, os, sys
+          from pathlib import Path
+          changed = json.loads(Path(sys.argv[1]).read_text())
+          saved = json.loads(Path('identity/results.json').read_text())
+          assert changed == {'changed_id_on_retry': saved['changed_id_on_retry']}
+          assert changed['changed_id_on_retry']['findings'] == [
+              'RETRY_CHANGED_ORDER', 'EXTRA_TICKET', 'UNRECOVERED_RECEIPT']
+          with open(os.environ['GITHUB_STEP_SUMMARY'], 'a', encoding='utf-8') as out:
+              print('### Same €363, different instructions\n', file=out)
+              print('Six controls passed, including an explicit second order. The deliberately broken caller', file=out)
+              print('changed its order ID at restart and issued two tickets for a single instruction.', file=out)
+              print('The check rejected it with exit 1 and all three expected findings.\n', file=out)
+          PY
+      - name: Run 44 original tests and wait for both MCP fare expiries
+        run: python -B verify.py

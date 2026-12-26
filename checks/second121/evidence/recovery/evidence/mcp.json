@@ -1,0 +1,35 @@
+[
+  {
+    "case": "never_arrived",
+    "process_restarted": true,
+    "first": "PARTNER_UNAVAILABLE",
+    "after_expiry": "BOOKING_PENDING",
+    "read": "pending",
+    "resolution": "closed",
+    "approvals": [
+      18000,
+      18300
+    ],
+    "booking_calls": 2,
+    "reservations": [
+      18300
+    ],
+    "simulated": true
+  },
+  {
+    "case": "reply_lost",
+    "process_restarted": true,
+    "first": "PARTNER_UNAVAILABLE",
+    "after_expiry": "BOOKING_PENDING",
+    "read": "confirmed",
+    "resolution": "confirmed",
+    "approvals": [
+      18000
+    ],
+    "booking_calls": 1,
+    "reservations": [
+      18000
+    ],
+    "simulated": true
+  }
+]

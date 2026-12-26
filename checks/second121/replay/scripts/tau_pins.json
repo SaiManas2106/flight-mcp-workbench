@@ -1,0 +1,21 @@
+{
+  "repository": "https://github.com/sierra-research/tau-bench",
+  "commit": "59a200c6d575d595120f1cb70fea53cef0632f6b",
+  "sha256": {
+    "historical_trajectories/gpt-4o-airline.json": "e9e6c0297660c537f83d4fd9c476ce7a9a86ecd2784874b7bfc13be598e37bfa",
+    "historical_trajectories/sonnet-35-new-airline.json": "fe62fcd514b855b36f156dd4c3c7748597b392b006aff739b53337a9f3ba94d1",
+    "tau_bench/envs/tool.py": "0a158be298092fc64862ae8843f35f57cfba139aa02c2ee8fbe87b1e4a1de0fc",
+    "LICENSE": "243d23d45b80122b5ac575586ccef352fdc9c45e6d7d2605449aca8a17478b42",
+    "tau_bench/envs/airline/data/flights.json": "444d7565c68434a3e3fb72efd717f9f9cd5c56dce227f6f56e078f1cb0ed233a",
+    "tau_bench/envs/airline/data/reservations.json": "1cf0bbc58ad984be9de7c24dba6dd27393f94cdbd482d8524f6a54db1f561a8c",
+    "tau_bench/envs/airline/data/users.json": "bd264e2a31e0fa35cdfef8987e70a0dd3776828b582fe90e7a44823a12eb4cea",
+    "tau_bench/envs/airline/tools/book_reservation.py": "927ca66e6bf289d27582c939d7300ee028ed0a237e2592afed160265f9953304",
+    "tau_bench/envs/airline/tools/get_user_details.py": "50cd80bee1fa2da99852ebd37289964f0b5f34994d9f34104f7d6953216fa7c4",
+    "tau_bench/envs/airline/tools/get_reservation_details.py": "3c45957d9489e4226000de99f015c67ca5cc920f867c5a5739edba20cd920b6b",
+    "tau_bench/envs/airline/tools/cancel_reservation.py": "5dd83916f9dce20a4bac6ecf45c2f4555ae28f0981339c7d237d3f98af2e6b98",
+    "tau_bench/envs/airline/tools/send_certificate.py": "d067a526d0a3579cd4a814fa14d231a62da4854520124ff2af8969f16715a773",
+    "tau_bench/envs/airline/tools/update_reservation_baggages.py": "5b72dc0fcd0a2ae21bb116ddc0a76dcc5d2fc2c71dec1fae75942f24f5d6eafd",
+    "tau_bench/envs/airline/tools/update_reservation_flights.py": "58ef41d20d5ba53782dce1bbcbd514aaa6fcb0670980f54070d8263ab9f8b985",
+    "tau_bench/envs/airline/tools/update_reservation_passengers.py": "6ed46b57dc3c6c487219720a10f116774686046f11868c747493ae9a703d2957"
+  }
+}

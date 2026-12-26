@@ -17,3 +17,11 @@ jobs:
       - name: Test the checker and refusal boundaries
         if: always() && !cancelled()
         run: node --test checks/second121/gate.test.cjs
+      - name: Reproduce 80 archived cases and 320 held-out sessions
+        run: |
+          node --test checks/second121/study/tau2.test.mjs checks/second121/holdout/holdout.test.mjs
+          node checks/second121/study/score_tau2.mjs
+          node checks/second121/holdout/score.mjs
+      - name: Replay two Sierra agents against the local airline
+        working-directory: checks/second121/replay
+        run: python3 -B verify.py

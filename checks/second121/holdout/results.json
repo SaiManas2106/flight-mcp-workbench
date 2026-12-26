@@ -1,0 +1,231 @@
+{
+  "all": {
+    "selected": 320,
+    "unscored": 0,
+    "writeReplies": 129,
+    "sessionsWithWrites": 104,
+    "review": 67,
+    "reviewWithDBMatch": 0,
+    "noReviewWithDBDifference": 28
+  },
+  "byModel": {
+    "claude-3-7-sonnet-20250219": {
+      "selected": 80,
+      "unscored": 0,
+      "writeReplies": 53,
+      "sessionsWithWrites": 38,
+      "review": 27,
+      "reviewWithDBMatch": 0,
+      "noReviewWithDBDifference": 9
+    },
+    "gpt-4.1-2025-04-14": {
+      "selected": 80,
+      "unscored": 0,
+      "writeReplies": 25,
+      "sessionsWithWrites": 23,
+      "review": 13,
+      "reviewWithDBMatch": 0,
+      "noReviewWithDBDifference": 7
+    },
+    "gpt-4.1-mini-2025-04-14": {
+      "selected": 80,
+      "unscored": 0,
+      "writeReplies": 39,
+      "sessionsWithWrites": 32,
+      "review": 21,
+      "reviewWithDBMatch": 0,
+      "noReviewWithDBDifference": 8
+    },
+    "o4-mini-2025-04-16": {
+      "selected": 80,
+      "unscored": 0,
+      "writeReplies": 12,
+      "sessionsWithWrites": 11,
+      "review": 6,
+      "reviewWithDBMatch": 0,
+      "noReviewWithDBDifference": 4
+    }
+  },
+  "byTask": {
+    "0": {
+      "selected": 16,
+      "unscored": 0,
+      "writeReplies": 2,
+      "sessionsWithWrites": 2,
+      "review": 2,
+      "reviewWithDBMatch": 0,
+      "noReviewWithDBDifference": 0
+    },
+    "1": {
+      "selected": 16,
+      "unscored": 0,
+      "writeReplies": 12,
+      "sessionsWithWrites": 12,
+      "review": 12,
+      "reviewWithDBMatch": 0,
+      "noReviewWithDBDifference": 0
+    },
+    "3": {
+      "selected": 16,
+      "unscored": 0,
+      "writeReplies": 0,
+      "sessionsWithWrites": 0,
+      "review": 0,
+      "reviewWithDBMatch": 0,
+      "noReviewWithDBDifference": 0
+    },
+    "4": {
+      "selected": 16,
+      "unscored": 0,
+      "writeReplies": 1,
+      "sessionsWithWrites": 1,
+      "review": 0,
+      "reviewWithDBMatch": 0,
+      "noReviewWithDBDifference": 1
+    },
+    "5": {
+      "selected": 16,
+      "unscored": 0,
+      "writeReplies": 10,
+      "sessionsWithWrites": 9,
+      "review": 0,
+      "reviewWithDBMatch": 0,
+      "noReviewWithDBDifference": 9
+    },
+    "6": {
+      "selected": 16,
+      "unscored": 0,
+      "writeReplies": 0,
+      "sessionsWithWrites": 0,
+      "review": 0,
+      "reviewWithDBMatch": 0,
+      "noReviewWithDBDifference": 0
+    },
+    "10": {
+      "selected": 16,
+      "unscored": 0,
+      "writeReplies": 13,
+      "sessionsWithWrites": 8,
+      "review": 0,
+      "reviewWithDBMatch": 0,
+      "noReviewWithDBDifference": 8
+    },
+    "13": {
+      "selected": 16,
+      "unscored": 0,
+      "writeReplies": 13,
+      "sessionsWithWrites": 9,
+      "review": 0,
+      "reviewWithDBMatch": 0,
+      "noReviewWithDBDifference": 0
+    },
+    "26": {
+      "selected": 16,
+      "unscored": 0,
+      "writeReplies": 7,
+      "sessionsWithWrites": 7,
+      "review": 7,
+      "reviewWithDBMatch": 0,
+      "noReviewWithDBDifference": 0
+    },
+    "28": {
+      "selected": 16,
+      "unscored": 0,
+      "writeReplies": 2,
+      "sessionsWithWrites": 2,
+      "review": 2,
+      "reviewWithDBMatch": 0,
+      "noReviewWithDBDifference": 0
+    },
+    "31": {
+      "selected": 16,
+      "unscored": 0,
+      "writeReplies": 2,
+      "sessionsWithWrites": 2,
+      "review": 0,
+      "reviewWithDBMatch": 0,
+      "noReviewWithDBDifference": 2
+    },
+    "34": {
+      "selected": 16,
+      "unscored": 0,
+      "writeReplies": 11,
+      "sessionsWithWrites": 3,
+      "review": 0,
+      "reviewWithDBMatch": 0,
+      "noReviewWithDBDifference": 3
+    },
+    "36": {
+      "selected": 16,
+      "unscored": 0,
+      "writeReplies": 4,
+      "sessionsWithWrites": 3,
+      "review": 0,
+      "reviewWithDBMatch": 0,
+      "noReviewWithDBDifference": 3
+    },
+    "41": {
+      "selected": 16,
+      "unscored": 0,
+      "writeReplies": 16,
+      "sessionsWithWrites": 11,
+      "review": 11,
+      "reviewWithDBMatch": 0,
+      "noReviewWithDBDifference": 0
+    },
+    "43": {
+      "selected": 16,
+      "unscored": 0,
+      "writeReplies": 11,
+      "sessionsWithWrites": 10,
+      "review": 10,
+      "reviewWithDBMatch": 0,
+      "noReviewWithDBDifference": 0
+    },
+    "45": {
+      "selected": 16,
+      "unscored": 0,
+      "writeReplies": 9,
+      "sessionsWithWrites": 9,
+      "review": 7,
+      "reviewWithDBMatch": 0,
+      "noReviewWithDBDifference": 2
+    },
+    "46": {
+      "selected": 16,
+      "unscored": 0,
+      "writeReplies": 0,
+      "sessionsWithWrites": 0,
+      "review": 0,
+      "reviewWithDBMatch": 0,
+      "noReviewWithDBDifference": 0
+    },
+    "47": {
+      "selected": 16,
+      "unscored": 0,
+      "writeReplies": 6,
+      "sessionsWithWrites": 6,
+      "review": 6,
+      "reviewWithDBMatch": 0,
+      "noReviewWithDBDifference": 0
+    },
+    "48": {
+      "selected": 16,
+      "unscored": 0,
+      "writeReplies": 9,
+      "sessionsWithWrites": 9,
+      "review": 9,
+      "reviewWithDBMatch": 0,
+      "noReviewWithDBDifference": 0
+    },
+    "49": {
+      "selected": 16,
+      "unscored": 0,
+      "writeReplies": 1,
+      "sessionsWithWrites": 1,
+      "review": 1,
+      "reviewWithDBMatch": 0,
+      "noReviewWithDBDifference": 0
+    }
+  }
+}

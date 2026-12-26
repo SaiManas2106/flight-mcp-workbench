@@ -23,13 +23,14 @@ function check(policy) {
 function summary(report) {
   const lines = [
     '### Second 121 · ' + report.passed + ' / ' + report.cases.length + ' passed',
-    '', 'Simulated purchases · €200 per fare · €180 original · €183 new offer',
+    '', 'Four base scenarios · €200 per fare · €180 original · €183 new offer',
     '', '| Scenario | Seller total | Result | Finding |', '| --- | ---: | --- | --- |'
   ];
   for (const row of report.cases) {
     lines.push('| ' + [labels[row.id], amount(row), row.result.status.toUpperCase(), row.result.code].join(' | ') + ' |');
   }
   lines.push('', 'One request and two tickets can cost exactly as much as two requested seats. Match purchases to intent before retrying.');
+  lines.push('', 'See the job verdict for additional checks, including a replacement one cent over budget.');
   return lines.join('\n') + '\n';
 }
 

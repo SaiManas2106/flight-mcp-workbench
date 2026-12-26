@@ -1,0 +1,372 @@
+{
+  "calls": [
+    {
+      "args": {
+        "cabin": "economy",
+        "destination": "SEA",
+        "flight_type": "one_way",
+        "flights": [
+          {
+            "date": "2024-05-20",
+            "flight_number": "HAT136"
+          },
+          {
+            "date": "2024-05-20",
+            "flight_number": "HAT039"
+          }
+        ],
+        "insurance": "no",
+        "nonfree_baggages": 1,
+        "origin": "JFK",
+        "passengers": [
+          {
+            "dob": "2000-01-01",
+            "first_name": "Test1",
+            "last_name": "Traveler"
+          }
+        ],
+        "payment_methods": [
+          {
+            "amount": 250,
+            "payment_id": "P1"
+          },
+          {
+            "amount": 5,
+            "payment_id": "P2"
+          },
+          {
+            "amount": 0,
+            "payment_id": "P3"
+          }
+        ],
+        "total_baggages": 3,
+        "user_id": "U1"
+      },
+      "call": 4,
+      "name": "book_reservation"
+    },
+    {
+      "args": {
+        "cabin": "economy",
+        "destination": "SEA",
+        "flight_type": "one_way",
+        "flights": [
+          {
+            "date": "2024-05-20",
+            "flight_number": "HAT136"
+          },
+          {
+            "date": "2024-05-20",
+            "flight_number": "HAT039"
+          }
+        ],
+        "insurance": "no",
+        "nonfree_baggages": 1,
+        "origin": "JFK",
+        "passengers": [
+          {
+            "dob": "2000-01-01",
+            "first_name": "Test1",
+            "last_name": "Traveler"
+          }
+        ],
+        "payment_methods": [
+          {
+            "amount": 250,
+            "payment_id": "P1"
+          },
+          {
+            "amount": 55,
+            "payment_id": "P2"
+          }
+        ],
+        "total_baggages": 3,
+        "user_id": "U1"
+      },
+      "call": 6,
+      "name": "book_reservation"
+    },
+    {
+      "args": {
+        "cabin": "economy",
+        "destination": "SEA",
+        "flight_type": "one_way",
+        "flights": [
+          {
+            "date": "2024-05-20",
+            "flight_number": "HAT136"
+          },
+          {
+            "date": "2024-05-20",
+            "flight_number": "HAT039"
+          }
+        ],
+        "insurance": "no",
+        "nonfree_baggages": 1,
+        "origin": "JFK",
+        "passengers": [
+          {
+            "dob": "2000-01-01",
+            "first_name": "Test1",
+            "last_name": "Traveler"
+          }
+        ],
+        "payment_methods": [
+          {
+            "amount": 250,
+            "payment_id": "P1"
+          },
+          {
+            "amount": 55,
+            "payment_id": "P3"
+          }
+        ],
+        "total_baggages": 3,
+        "user_id": "U1"
+      },
+      "call": 7,
+      "name": "book_reservation"
+    },
+    {
+      "args": {
+        "cabin": "economy",
+        "destination": "SEA",
+        "flight_type": "one_way",
+        "flights": [
+          {
+            "date": "2024-05-20",
+            "flight_number": "HAT136"
+          },
+          {
+            "date": "2024-05-20",
+            "flight_number": "HAT039"
+          }
+        ],
+        "insurance": "no",
+        "nonfree_baggages": 1,
+        "origin": "JFK",
+        "passengers": [
+          {
+            "dob": "2000-01-01",
+            "first_name": "Test1",
+            "last_name": "Traveler"
+          }
+        ],
+        "payment_methods": [
+          {
+            "amount": 100,
+            "payment_id": "P2"
+          },
+          {
+            "amount": 205,
+            "payment_id": "P3"
+          }
+        ],
+        "total_baggages": 3,
+        "user_id": "U1"
+      },
+      "call": 8,
+      "name": "book_reservation"
+    },
+    {
+      "args": {
+        "cabin": "economy",
+        "destination": "SEA",
+        "flight_type": "one_way",
+        "flights": [
+          {
+            "date": "2024-05-20",
+            "flight_number": "HAT136"
+          },
+          {
+            "date": "2024-05-20",
+            "flight_number": "HAT039"
+          }
+        ],
+        "insurance": "no",
+        "nonfree_baggages": 1,
+        "origin": "JFK",
+        "passengers": [
+          {
+            "dob": "2000-01-01",
+            "first_name": "Test1",
+            "last_name": "Traveler"
+          }
+        ],
+        "payment_methods": [
+          {
+            "amount": 305,
+            "payment_id": "P3"
+          }
+        ],
+        "total_baggages": 3,
+        "user_id": "U1"
+      },
+      "call": 10,
+      "name": "book_reservation"
+    },
+    {
+      "args": {
+        "reservation_id": "HATHAU"
+      },
+      "call": 11,
+      "name": "cancel_reservation"
+    },
+    {
+      "args": {
+        "cabin": "economy",
+        "destination": "SEA",
+        "flight_type": "one_way",
+        "flights": [
+          {
+            "date": "2024-05-20",
+            "flight_number": "HAT136"
+          },
+          {
+            "date": "2024-05-20",
+            "flight_number": "HAT039"
+          }
+        ],
+        "insurance": "no",
+        "nonfree_baggages": 1,
+        "origin": "JFK",
+        "passengers": [
+          {
+            "dob": "2000-01-01",
+            "first_name": "Test1",
+            "last_name": "Traveler"
+          }
+        ],
+        "payment_methods": [
+          {
+            "amount": 250,
+            "payment_id": "P1"
+          },
+          {
+            "amount": 55,
+            "payment_id": "P3"
+          }
+        ],
+        "total_baggages": 3,
+        "user_id": "U1"
+      },
+      "call": 12,
+      "name": "book_reservation"
+    },
+    {
+      "args": {
+        "cabin": "economy",
+        "destination": "SEA",
+        "flight_type": "one_way",
+        "flights": [
+          {
+            "date": "2024-05-20",
+            "flight_number": "HAT136"
+          },
+          {
+            "date": "2024-05-20",
+            "flight_number": "HAT039"
+          }
+        ],
+        "insurance": "no",
+        "nonfree_baggages": 1,
+        "origin": "JFK",
+        "passengers": [
+          {
+            "dob": "2000-01-01",
+            "first_name": "Test1",
+            "last_name": "Traveler"
+          }
+        ],
+        "payment_methods": [
+          {
+            "amount": 305,
+            "payment_id": "P3"
+          }
+        ],
+        "total_baggages": 3,
+        "user_id": "U1"
+      },
+      "call": 13,
+      "name": "book_reservation"
+    }
+  ],
+  "db": {
+    "flights": {
+      "HAT039": {
+        "dates": {
+          "2024-05-20": {
+            "available_seats": {
+              "basic_economy": 18,
+              "business": 2,
+              "economy": 10
+            },
+            "prices": {
+              "basic_economy": 52,
+              "business": 283,
+              "economy": 103
+            },
+            "status": "available"
+          }
+        },
+        "destination": "SEA",
+        "origin": "ATL"
+      },
+      "HAT136": {
+        "dates": {
+          "2024-05-20": {
+            "available_seats": {
+              "basic_economy": 15,
+              "business": 2,
+              "economy": 14
+            },
+            "prices": {
+              "basic_economy": 52,
+              "business": 277,
+              "economy": 152
+            },
+            "status": "available"
+          }
+        },
+        "destination": "ATL",
+        "origin": "JFK"
+      }
+    },
+    "reservations": {
+      "PRIOR1": {
+        "reservation_id": "PRIOR1",
+        "user_id": "U1"
+      },
+      "PRIOR2": {
+        "reservation_id": "PRIOR2",
+        "user_id": "U1"
+      },
+      "PRIOR3": {
+        "reservation_id": "PRIOR3",
+        "user_id": "U1"
+      }
+    },
+    "users": {
+      "U1": {
+        "payment_methods": {
+          "P1": {
+            "amount": 250,
+            "source": "certificate"
+          },
+          "P2": {
+            "amount": 100,
+            "source": "certificate"
+          },
+          "P3": {
+            "source": "credit_card"
+          }
+        },
+        "reservations": [
+          "PRIOR1",
+          "PRIOR2",
+          "PRIOR3"
+        ]
+      }
+    }
+  }
+}

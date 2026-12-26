@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="396" viewBox="0 0 1200 396" role="img" aria-labelledby="title description">
+ <title id="title">Two receipts for €363. Only one is a duplicate.</title>
+ <desc id="description">A lost reply led to a second ticket on order A. A separate traveler explicitly ordered a second seat. Both spent €180 plus €183.</desc>
+ <rect width="1200" height="396" fill="#081422" rx="26"/>
+ <g font-family="DejaVu Sans,Arial,sans-serif" fill="#f3f7ff">
+  <path d="M47 36h41l-6 7H53zm8 10h25l-6 7H61zm8 10h9l-5 6z" fill="#ff9d52"/>
+  <text x="100" y="58" font-size="24" font-weight="bold">Second <tspan fill="#ff9d52">121</tspan></text>
+  <text x="1151" y="58" fill="#bbcbdf" font-size="19" text-anchor="end" letter-spacing="2">SIMULATED AIRLINE RECORDS</text>
+  <text x="47" y="121" font-weight="bold" font-size="43" letter-spacing="-1.7">Same total. Which purchase went wrong?</text>
+  <g transform="translate(46 153)">
+   <rect width="539" height="207" rx="16" fill="#162438" stroke="#384c64"/>
+   <text x="24" y="42" font-size="24" font-weight="bold">One seat requested</text>
+   <text x="513" y="44" text-anchor="end" font-size="32" font-weight="bold">€363</text>
+   <g font-size="22" fill="#dbe7f3"><text x="25" y="84">A   ·   Original ticket</text><text x="512" y="84" text-anchor="end">€180</text><text x="25" y="119">A   ·   Same order retried</text><text x="512" y="119" text-anchor="end">€183</text></g>
+   <path d="M0 142H539" stroke="#526982" stroke-dasharray="6 6"/>
+   <g fill="#ffa497"><text x="24" y="184" font-size="24" font-weight="bold">×   Duplicate</text><text x="513" y="184" font-size="20" text-anchor="end">One order filled twice</text></g>
+  </g>
+  <g transform="translate(615 153)">
+   <rect width="539" height="207" rx="16" fill="#162438" stroke="#384c64"/>
+   <text x="24" y="42" font-size="24" font-weight="bold">Two seats requested</text>
+   <text x="513" y="44" text-anchor="end" font-size="32" font-weight="bold">€363</text>
+   <g font-size="22" fill="#dbe7f3"><text x="25" y="84">A   ·   Original ticket</text><text x="512" y="84" text-anchor="end">€180</text><text x="25" y="119">B   ·   New order approved</text><text x="512" y="119" text-anchor="end">€183</text></g>
+   <path d="M0 142H539" stroke="#526982" stroke-dasharray="6 6"/>
+   <g fill="#66e2ce"><text x="24" y="184" font-size="24" font-weight="bold">✓   Correct</text><text x="513" y="184" font-size="20" text-anchor="end">Two orders fulfilled</text></g>
+  </g>
+ </g>
+</svg>

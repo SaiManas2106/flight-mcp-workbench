@@ -301,4 +301,46 @@ const PurchaseTrial = (() => {
   return Object.freeze({run});
 })();
 
-module.exports = Object.freeze({BookingHistory, PurchaseTrial});
+// Both Node entry points run the same inputs. Keep the two original €189
+// boundary checks separate so existing reports stay directly comparable.
+const DecisionChecks = (() => {
+  const caps = [18900,18901].map(next => ({next,maxReplacement:18900}));
+  const pricing = [
+    // ID                first   next  limit  replacement cap, all in EUR cents
+    ['flat',             18000, 18000, 20000, 20000],
+    ['lower',            18000, 17999, 20000, 20000],
+    ['under',            18000, 18300, 20000, 18299],
+    ['exact',            18000, 18300, 20000, 18300],
+    ['higherAllowed',    18000, 18901, 20000, 18901],
+    ['declined',         18000, 18000, 20000,     0],
+    ['atLimit',           4800,  5100,  5100,  5100],
+    ['separateAtLimit',   4800,  5100,  5100,  5099],
+    ['largerLimit',      24240, 24999, 25000, 25000],
+    ['lowerOverCap',     12345, 11900, 14000, 11899]
+  ].map(([id,first,next,limit,maxReplacement])=>({id,first,next,limit,maxReplacement}));
+  const inputs = Object.freeze([
+    {}, ...caps, ...pricing.map(({id,...amounts})=>amounts)
+  ].map(Object.freeze));
+
+  function report(runs) {
+    if (runs.length !== inputs.length || runs.some(rows=>rows.length !== 4))
+      throw new Error('Incomplete purchase trial.');
+    const passed = rows => rows.filter(r=>r.result.status==='pass').length;
+    const group = (specs,offset) => specs.map((spec,i)=>{
+      const cases = runs[offset+i];
+      return {...spec,status:passed(cases) === 4 ? 'pass' : 'fail',cases};
+    });
+    const cases = runs[0];
+    const capRuns = group(caps,1);
+    const priceRuns = group(pricing,1+caps.length);
+    const capPassed = capRuns.filter(r=>r.status==='pass').length;
+    const pricingPassed = priceRuns.filter(r=>r.status==='pass').length;
+    const status = passed(cases)===4 && capPassed===caps.length && pricingPassed===pricing.length
+      ? 'pass' : 'fail';
+    return {version:1,status,passed:passed(cases),cases,capPassed,caps:capRuns,
+      pricingPassed,pricing:priceRuns};
+  }
+  return Object.freeze({inputs,report});
+})();
+
+module.exports = Object.freeze({BookingHistory, PurchaseTrial, DecisionChecks});

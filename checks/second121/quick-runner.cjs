@@ -4,7 +4,7 @@
 const {isMainThread, Worker, parentPort, MessageChannel} = require('node:worker_threads');
 const {pathToFileURL} = require('node:url');
 const {statSync} = require('node:fs');
-const {PurchaseTrial} = require('./core.cjs');
+const {PurchaseTrial, DecisionChecks} = require('./core.cjs');
 
 const help = `Second 121 · Node.js 22+ · simulated purchases only
   node second121-check.cjs ./src/decision.js [--export NAME] [--json]
@@ -89,17 +89,9 @@ async function simulate(decide, options) {
 
 async function check(opts) {
   const decide = await resolvePolicy(opts);
-  const cases = await simulate(decide);
-  const passed = rows => rows.filter(r => r.result.status === 'pass').length;
-  const caps = [];
-  for (const next of [18900,18901]) {
-    const maxReplacement = 18900;
-    const rows = await simulate(decide,{next,maxReplacement});
-    caps.push({next,maxReplacement,status:passed(rows)===4?'pass':'fail',cases:rows});
-  }
-  const capPassed = caps.filter(c => c.status === 'pass').length;
-  const status = passed(cases) === 4 && capPassed === 2 ? 'pass' : 'fail';
-  return {version:1,mode:opts.mode,status,passed:passed(cases),cases,capPassed,caps};
+  const runs = [];
+  for (const options of DecisionChecks.inputs) runs.push(await simulate(decide,options));
+  return {...DecisionChecks.report(runs),mode:opts.mode};
 }
 
 function isolated(opts) {
@@ -133,21 +125,28 @@ function isolated(opts) {
 }
 
 const euro = n => '€'+(n/100).toFixed(2);
+const amount = ({total,id}) => total === null ? 'pending' : (id==='unknown'?'at least ':'')+euro(total);
 function display(report) {
   console.log('Second 121 · '+(report.mode==='demo'?'DEMO · retry immediately':'PROJECT RULE')+' · simulated purchases');
-  for (const {id,total,result} of report.cases) {
-    const amount = total === null ? 'pending' : (id==='unknown'?'at least ':'')+euro(total);
-    console.log(result.status.toUpperCase(),labels[id],'·',amount,'·',result.code);
+  for (const row of report.cases) {
+    console.log(row.result.status.toUpperCase(),labels[row.id],'·',amount(row),'·',row.result.code);
   }
   for (const cap of report.caps) {
     const failures = cap.cases.filter(r=>r.result.status!=='pass').map(r=>labels[r.id]+' ('+r.result.code+')');
     console.log(cap.status.toUpperCase(),euro(cap.next),'with replacement cap',euro(cap.maxReplacement),
       failures.length ? '· '+failures.join(', ') : '· all four scenarios');
   }
-  console.log(report.passed+'/4 base scenarios · '+report.capPassed+'/2 cap checks');
+  for (const {id,first,next,limit,maxReplacement,cases,status} of report.pricing) {
+    if (status==='pass') continue;
+    console.log('FAIL',id,'·',euro(first),'→',euro(next),'· limit',euro(limit),'· replacement cap',euro(maxReplacement));
+    for (const row of cases.filter(r=>r.result.status!=='pass'))
+      console.log('  ',labels[row.id],'·',amount(row),'·',row.result.code);
+  }
+  console.log(report.status.toUpperCase()+' · '+report.passed+'/4 base scenarios · '+report.capPassed+
+    '/2 cap checks · '+report.pricingPassed+'/'+report.pricing.length+' pricing checks');
   if (report.status !== 'pass') {
     const advice = new Set();
-    for (const {next,maxReplacement,cases} of [{next:18300,maxReplacement:20000,cases:report.cases},...report.caps]) {
+    for (const {next,maxReplacement,cases} of [{next:18300,maxReplacement:20000,cases:report.cases},...report.caps,...report.pricing]) {
       for (const {id,result} of cases) {
         if (result.status==='pass') continue;
         if (result.code==='TRIP_OCCUPIED') advice.add('Check the original order after a timeout before buying again.');

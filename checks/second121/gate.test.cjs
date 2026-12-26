@@ -40,6 +40,49 @@ test('policy honors the replacement ceiling to the cent while allowing order B',
     assert.equal(rows[3].total,18000 + next);
   }
 });
+test('the 52 histories bind replacement approval to A and separate approval to B',()=>{
+  const result = check(decide);
+  assert.deepEqual([result.status,result.passed,result.capPassed,result.pricingPassed],['pass',4,2,10]);
+  const variants = [{cases:result.cases},...result.caps,...result.pricing];
+  assert.equal(variants.length,13);
+  const seen = new Set();
+  for (const {first=18000,next=18300,limit=20000,maxReplacement=20000,cases} of variants) {
+    seen.add([first,next,limit,maxReplacement].join('/'));
+    assert.deepEqual(cases.map(r=>r.id),['saved','closed','unknown','second']);
+    assert.deepEqual(cases.map(r=>r.total),[first,next<=maxReplacement ? next : 0,null,first+next]);
+    assert.ok(cases.every(c=>c.history.trips.every(trip=>trip.limit_cents===limit)));
+    const [,closed,,second] = cases;
+    assert.deepEqual(closed.history.events.filter(e=>e.type==='approve').map(e=>e.cents),
+      next<=maxReplacement ? [first,next] : [first]);
+    assert.deepEqual(second.history.ledger.map(r=>[r.trip,r.cents]),[['A',first],['B',next]]);
+    assert.deepEqual(second.history.events.filter(e=>e.type==='approve').map(e=>[e.trip,e.cents]),
+      [['A',first],['B',next]]);
+  }
+  assert.equal(seen.size,13);
+  for (const key of ['18000/18000/20000/20000','18000/17999/20000/20000','18000/18300/20000/18299',
+    '18000/18300/20000/18300','18000/18901/20000/18901','18000/18000/20000/0',
+    '4800/5100/5100/5100','4800/5100/5100/5099','24240/24999/25000/25000','12345/11900/14000/11899'])
+    assert.ok(seen.has(key),key);
+});
+test('CI fails and explains pricing defects even when every earlier check passes',t=>{
+  const dir=fs.mkdtempSync(join(os.tmpdir(),'second121-gate-'));
+  t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
+  for (const file of ['core.cjs','run.cjs']) fs.copyFileSync(join(__dirname,file),join(dir,file));
+  for (const [file,count,expected] of [
+    ['same-fare.cjs',6,/€360\.00, TRIP_OCCUPIED/],
+    ['surcharge.cjs',5,/€0\.00, UNAPPROVED/]
+  ]) {
+    fs.copyFileSync(join(__dirname,'tutorial',file),join(dir,'policy.cjs'));
+    const output=join(dir,file+'.md');
+    const proc=spawnSync(process.execPath,['run.cjs'],{cwd:dir,encoding:'utf8',
+      env:{...process.env,GITHUB_STEP_SUMMARY:output}});
+    assert.equal(proc.status,1,proc.stderr);
+    const summary=fs.readFileSync(output,'utf8');
+    assert.match(summary,/Second 121 · FAIL/);
+    assert.match(summary,expected);
+    assert.ok(summary.includes('Pricing checks · '+count+' / 10 passed'));
+  }
+});
 test('CLI reports pass, valid failures and bad data as distinct exits', t => {
   const dir = fs.mkdtempSync(join(os.tmpdir(),'second121-'));
   t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));

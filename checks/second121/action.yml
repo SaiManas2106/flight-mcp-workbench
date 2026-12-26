@@ -1,5 +1,5 @@
 name: Second 121
-description: Test the checkout rule in this repository against six simulated purchase decisions.
+description: Test a checkout decision across 52 simulated purchase histories with varying fares and approvals.
 inputs:
   policy:
     description: Path to the project's trusted pure decision module, relative to the repository root.
@@ -42,7 +42,7 @@ runs:
         code=0
         node "$GITHUB_ACTION_PATH/second121-check.cjs" "${args[@]}" || code=$?
         case "$code" in
-          0) result='4/4 purchase scenarios and 2/2 replacement limits passed.' ;;
+          0) result='4/4 base scenarios, 2/2 cap checks and 10/10 pricing checks passed. Each cap and pricing check runs all four scenarios.' ;;
           1) result='A purchase check failed. Review the failing scenario in the step log.' ;;
           *) result='Could not test this policy. Check the module, export and returned actions.' ;;
         esac

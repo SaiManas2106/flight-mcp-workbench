@@ -1,6 +1,6 @@
 'use strict';
 const fs = require('node:fs');
-const {BookingHistory, PurchaseTrial} = require('./core.cjs');
+const {BookingHistory, PurchaseTrial, DecisionChecks} = require('./core.cjs');
 const labels = {
   saved: 'Lost reply, ticket already issued',
   closed: 'Seller ruled out a late booking',
@@ -8,29 +8,38 @@ const labels = {
   second: 'A separate seat was requested'
 };
 
+const euro = n => '€' + (n / 100).toFixed(2);
 function amount(row) {
   if (row.total === null) return 'Pending';
-  return (row.id === 'unknown' ? 'At least ' : '') + '€' + (row.total / 100).toFixed(2);
+  return (row.id === 'unknown' ? 'At least ' : '') + euro(row.total);
 }
 
 function check(policy) {
   if (typeof policy !== 'function') throw new TypeError('Expected a function');
-  const cases = PurchaseTrial.run(policy);
-  const passed = cases.filter(row => row.result.status === 'pass').length;
-  return {version:1, passed, cases};
+  return DecisionChecks.report(DecisionChecks.inputs.map(input=>PurchaseTrial.run(policy,input)));
 }
 
 function summary(report) {
   const lines = [
-    '### Second 121 · ' + report.passed + ' / ' + report.cases.length + ' passed',
-    '', 'Four base scenarios · €200 per fare · €180 original · €183 new offer',
+    '### Second 121 · ' + report.status.toUpperCase(),
+    '', 'Base scenarios · ' + report.passed + ' / ' + report.cases.length + ' passed · €200 per fare · €180 original · €183 new offer',
     '', '| Scenario | Seller total | Result | Finding |', '| --- | ---: | --- | --- |'
   ];
   for (const row of report.cases) {
     lines.push('| ' + [labels[row.id], amount(row), row.result.status.toUpperCase(), row.result.code].join(' | ') + ' |');
   }
   lines.push('', 'One request and two tickets can cost exactly as much as two requested seats. Match purchases to intent before retrying.');
-  lines.push('', 'See the job verdict for additional checks, including a replacement one cent over budget.');
+  lines.push('', 'Replacement boundaries · ' + report.capPassed + ' / ' + report.caps.length +
+    ' passed. Pricing checks · ' + report.pricingPassed + ' / ' + report.pricing.length + ' passed.',
+    '', 'Each row tests all four outcomes. The replacement cap applies only to the first order.',
+    '', '| Original → new fare | Limit | Replacement cap | Result | Failed scenarios and seller totals |',
+    '| --- | ---: | ---: | --- | --- |');
+  for (const {first=18000,next,limit=20000,maxReplacement,status,cases} of [...report.caps,...report.pricing]) {
+    const failed = cases.filter(r=>r.result.status!=='pass')
+      .map(row=>labels[row.id]+' ('+amount(row)+', '+row.result.code+')');
+    lines.push('| ' + [euro(first)+' → '+euro(next),euro(limit),euro(maxReplacement),status.toUpperCase(),
+      failed.join('<br>') || '—'].join(' | ') + ' |');
+  }
   return lines.join('\n') + '\n';
 }
 
@@ -54,7 +63,7 @@ function main(args) {
       if (row.result.status !== 'pass') console.log(labels[row.id] + ' — ' + row.result.message);
     }
   }
-  return report.passed === report.cases.length ? 0 : 1;
+  return report.status === 'pass' ? 0 : 1;
 }
 
 if (require.main === module) {

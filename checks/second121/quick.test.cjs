@@ -6,6 +6,7 @@ const {join} = require('node:path');
 const {spawnSync} = require('node:child_process');
 const os = require('node:os');
 const {PurchaseTrial} = require('./core.cjs');
+const {check} = require('./run.cjs');
 const file = 'second121-check.cjs';
 const decide = require('./policy.cjs');
 const source = fs.readFileSync(join(__dirname,'policy.cjs'),'utf8');
@@ -83,12 +84,45 @@ test('CJS and ESM async projects reproduce the core engine and see only frozen o
   assert.equal(result.status,'pass');
   assert.equal(result.passed,4);
   assert.equal(result.capPassed,2);
+  assert.equal(result.pricingPassed,10);
+  assert.equal(result.pricing.length,10);
+  assert.deepEqual(result,{...check(decide),mode:'project'});
   assert.deepEqual(result.cases,PurchaseTrial.run(decide));
   for (const {next,maxReplacement,cases} of result.caps)
     assert.deepEqual(cases,PurchaseTrial.run(decide,{next,maxReplacement}));
   assert.deepEqual(report(0,join(cwd,'alias #1.cjs'),'--export','pick'),result);
   assert.deepEqual(report(0,'./default.mjs'),result);
   assert.match(run('./rule.js').stdout,/4\/4 base scenarios · 2\/2 cap checks/);
+});
+
+test('flat and falling fares cannot authorize retries just because they look cheaper',t=>{
+  const {write,report,run} = project(t);
+  write('policy.cjs',fs.readFileSync(join(__dirname,'tutorial/same-fare.cjs')));
+  const result = report(1,'./policy.cjs');
+  assert.deepEqual([result.status,result.passed,result.capPassed,result.pricingPassed],['fail',4,2,6]);
+  for (const [id,next] of [['flat',18000],['lower',17999]]) {
+    const saved = result.pricing.find(r=>r.id===id).cases.find(c=>c.id==='saved');
+    assert.equal(saved.result.code,'TRIP_OCCUPIED');
+    assert.equal(saved.total,18000+next);
+    assert.deepEqual(saved.history.ledger.map(r=>[r.trip,r.cents]),[['A',18000],['A',next]]);
+  }
+  assert.match(run('./policy.cjs').stdout,/€360\.00 · TRIP_OCCUPIED/);
+});
+
+test('an inferred €9 allowance can overspend or leave an authorized purchase missing',t=>{
+  const {write,report,run} = project(t);
+  write('policy.cjs',fs.readFileSync(join(__dirname,'tutorial/surcharge.cjs')));
+  const result = report(1,'./policy.cjs');
+  assert.deepEqual([result.status,result.passed,result.capPassed,result.pricingPassed],['fail',4,2,5]);
+  const closed = id => result.pricing.find(r=>r.id===id).cases.find(c=>c.id==='closed');
+  const refused = closed('under');
+  assert.equal(refused.result.code,'UNAPPROVED');
+  assert.deepEqual(refused.history.events.filter(e=>e.type==='submit').map(e=>e.cents),[18000,18300]);
+  assert.deepEqual(refused.history.ledger,[]);
+  assert.equal(refused.total,0);
+  assert.equal(closed('exact').total,18300);
+  assert.equal(closed('higherAllowed').result.code,'MISSING_RESERVATION');
+  assert.match(run('./policy.cjs').stdout,/Refuse the €183\.00 replacement. It exceeds maxReplacement by €0\.01/);
 });
 
 test('one-cent boundary and an independent order remain decisive after four passes',t=>{

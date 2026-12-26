@@ -1,6 +1,81 @@
-# Second 121 · purchase checks for GitHub Actions
+# Second 121 · Test an AI checkout decision
 
-Your agent asks to buy a €180 flight. The airline saves the booking but the reply disappears. At second 121 the old offer has expired. A €183 replacement passes a €200 per-fare limit. Does the agent buy again?
+A booking confirmation disappears. The agent tries again for €183. The original €180 ticket already exists. **Both fares fit a €200 limit. A single order now costs €363.**
+
+[Try the flight](https://second-121.samq2106.chatgpt.site/) · [Build a command for your project](https://second-121.samq2106.chatgpt.site/#start) · [Inspect independent agents](https://second-121.samq2106.chatgpt.site/#proof)
+
+![An unrequested duplicate and two separately approved tickets both total €363.](receipts.svg)
+
+## Run your own rule locally
+
+1. **Review** [the standalone checker](https://github.com/SaiManas2106/flight-mcp-workbench/blob/46908bbce8fd55e6d0ab32005dd312c3e225fdf5/checks/second121/second121-check.cjs). [Save the raw file](https://raw.githubusercontent.com/SaiManas2106/flight-mcp-workbench/46908bbce8fd55e6d0ab32005dd312c3e225fdf5/checks/second121/second121-check.cjs) as `second121-check.cjs` in your project root. Node.js 22+ is the only dependency.
+2. **Connect** your own pure decision function. Replace the path below. The checker loads a default export or a function named `decide`. Add `--export choose` for another name. ESM, CommonJS and async rules work.
+3. **Verify** that the report says **PROJECT RULE**. For a known failure, run the second command separately. It intentionally exits 1.
+
+```sh
+node second121-check.cjs ./src/decision.js
+node second121-check.cjs --demo
+```
+
+[Function contract and adapters](QUICKSTART.md) · [Working async example](tutorial/dispatch.mjs) · [Failing one-cent example](tutorial/over-limit.cjs)
+
+The checker never asks for credentials or contacts an airline. Your module executes locally with normal privileges. Review imported code, isolate side effects and keep secrets out of the process. This tests a rule in simulated checkouts. For agents that call tools, see the [Python simulator](https://second-121.samq2106.chatgpt.site/#connect).
+
+<details>
+<summary>Verify the downloaded bytes before running them</summary>
+
+Compare the file with [SHA256SUMS](SHA256SUMS) or use the local comparison on the [quickstart page](https://second-121.samq2106.chatgpt.site/#start). Matching bytes establish file identity only. Review the pinned source too.
+
+```sh
+# Linux
+sha256sum second121-check.cjs
+# macOS
+shasum -a 256 second121-check.cjs
+# PowerShell
+Get-FileHash second121-check.cjs -Algorithm SHA256
+```
+
+Expected SHA-256 for the file served by the guide
+
+```text
+a44eae89a4ee2478c97776477b13b47447cc395e8b841a555bca1bfa9c7c17f9
+```
+</details>
+
+## Add a pull request check
+
+Copy [purchase-safety.yml](purchase-safety.yml) into `.github/workflows/` and set `policy` to your file. The action is pinned to the same code as the standalone download. No checker files need to be copied into your repository for this option. Build your module first if it needs compilation.
+
+```yaml
+name: Purchase safety
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  second-121:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+      - uses: SaiManas2106/flight-mcp-workbench/checks/second121@46908bbce8fd55e6d0ab32005dd312c3e225fdf5
+        with:
+          policy: ./src/decision.js
+```
+
+The check runs with read-only repository permission. A maintainer can require it separately in branch rules. Exit 0 means four scenarios and both price boundaries passed. Exit 1 flags an outcome. Exit 2 means the input or execution needs attention. Inspect the first failure in the Actions step or run with `--json` locally for seller records.
+
+## Why the extra two checks?
+
+[Try the one-cent case](https://second-121.samq2106.chatgpt.site/#start). The traveler allows €200 per ticket and €189 to replace the first seat. A decision rule using only the general ceiling passes all four base scenarios, then tries to spend €189.01 without permission. The boundary tests still require a separately requested seat to go through.
+
+## Reproduce the full research suite
+
+The original four-scenario exercise below tests the included sample. The single-file checker above runs your own module and adds two price boundaries.
 
 Run from the root with Node.js 22+ for the full suite and no packages, credentials or payment clients.
 
@@ -10,7 +85,7 @@ node checks/second121/run.cjs          # tests policy.cjs
 node --test checks/second121/gate.test.cjs
 ```
 
-## Connect your rule
+### Modify the bundled sample
 
 1. Copy the full `checks/second121` folder and hidden `.github/workflows/second-121.yml` file into a branch. Review before running. The job executes your code in a GitHub-hosted runner with read-only repository access. Do not supply secrets.
 2. Replace the example in `policy.cjs` with an import of the synchronous decision rule your application actually uses. Map its actions to the table below. The simulation owns approvals and seller records. A copied example only tests that example.
@@ -26,7 +101,7 @@ node --test checks/second121/gate.test.cjs
 
 The rule receives `{state, first, next, limit, maxReplacement}`. Monetary fields use integer EUR cents. The cap applies only to the replacement. The airline record stays invisible to the rule. A lucky outcome still fails if a second purchase started before the first order was resolved.
 
-## Check a recorded history
+### Check a recorded history
 
 ```sh
 node checks/second121/run.cjs --json > report.json

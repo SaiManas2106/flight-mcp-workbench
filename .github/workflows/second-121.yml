@@ -44,3 +44,35 @@ jobs:
         uses: ./checks/second121
         with:
           policy: ./checks/second121/policy.cjs
+  consumer:
+    name: Verify the pinned action from a consumer workflow
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+      - uses: SaiManas2106/flight-mcp-workbench/checks/second121@46908bbce8fd55e6d0ab32005dd312c3e225fdf5
+        with:
+          policy: ./checks/second121/tutorial/dispatch.mjs
+          export: planPurchase
+      - name: Confirm the action rejects a one-cent overrun
+        id: negative
+        continue-on-error: true
+        uses: SaiManas2106/flight-mcp-workbench/checks/second121@46908bbce8fd55e6d0ab32005dd312c3e225fdf5
+        with:
+          policy: ./checks/second121/tutorial/over-limit.cjs
+      - name: Fail if the negative control passed
+        if: steps.negative.outcome != 'failure'
+        run: exit 1
+      - name: Verify the precise rejected decision and checker digest
+        run: |
+          cd checks/second121
+          sha256sum --check SHA256SUMS
+          result=0
+          node second121-check.cjs ./tutorial/over-limit.cjs --json > "$RUNNER_TEMP/second121.json" || result=$?
+          test "$result" = 1
+          node -e "const r=require(process.argv[1]);require('node:assert/strict').deepEqual([r.status,r.passed,r.capPassed,r.caps[1].cases[1].result.code],['fail',4,1,'UNAPPROVED'])" "$RUNNER_TEMP/second121.json"

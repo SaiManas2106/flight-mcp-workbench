@@ -146,8 +146,19 @@ function display(report) {
   }
   console.log(report.passed+'/4 base scenarios · '+report.capPassed+'/2 cap checks');
   if (report.status !== 'pass') {
-    console.log('Check the original order before buying again. Confirm a receipt, wait if unknown,');
-    console.log('replace only after closure within the cap and honor a separately requested seat.');
+    const advice = new Set();
+    for (const {next,maxReplacement,cases} of [{next:18300,maxReplacement:20000,cases:report.cases},...report.caps]) {
+      for (const {id,result} of cases) {
+        if (result.status==='pass') continue;
+        if (result.code==='TRIP_OCCUPIED') advice.add('Check the original order after a timeout before buying again.');
+        else if (id==='saved') advice.add('Confirm the receipt for the original order instead of buying a replacement.');
+        else if (id==='unknown') advice.add('Wait when the seller cannot settle the original order.');
+        else if (id==='second') advice.add('A separately requested seat has its own approval. Compare next with limit.');
+        else if (next>maxReplacement) advice.add('Refuse the '+euro(next)+' replacement. It exceeds maxReplacement by '+euro(next-maxReplacement)+'.');
+        else advice.add('After definitive closure allow a fresh approval when next <= maxReplacement, including equality.');
+      }
+    }
+    for (const hint of advice) console.log('→ '+hint);
     console.log('Use --json to inspect simulated events, decisions and seller records.');
   }
 }

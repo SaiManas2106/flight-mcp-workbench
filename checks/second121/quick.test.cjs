@@ -92,7 +92,7 @@ test('CJS and ESM async projects reproduce the core engine and see only frozen o
 });
 
 test('one-cent boundary and an independent order remain decisive after four passes',t=>{
-  const {write,report} = project(t);
+  const {write,report,run} = project(t);
   for (const [bad,capFailure,caseId] of [
     [source.replace('next <= maxReplacement','next < maxReplacement'),0,'closed'],
     [source.replace('next <= maxReplacement','next <= limit'),1,'closed'],
@@ -103,6 +103,8 @@ test('one-cent boundary and an independent order remain decisive after four pass
     assert.equal(result.passed,4);
     assert.equal(result.capPassed,1);
     assert.equal(result.caps[capFailure].cases.find(c=>c.id===caseId).result.status,'fail');
+    assert.match(run('./policy.cjs').stdout,caseId==='second' ? /separately requested seat/ :
+      capFailure ? /exceeds maxReplacement by €0.01/ : /including equality/);
   }
 });
 

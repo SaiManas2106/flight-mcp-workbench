@@ -4,6 +4,8 @@
 
 [**Try the flight**](https://second-121.samq2106.chatgpt.site/) · [Watch 60 seconds](https://second-121.samq2106.chatgpt.site/#watch) · [Test your checkout](https://second-121.samq2106.chatgpt.site/#start) · [Verify the evidence](https://github.com/SaiManas2106/flight-mcp-workbench/tree/04c13ab6b421e2197cf3a17e7f563b287318f982/checks/second121/evidence) · [Read the code](https://github.com/SaiManas2106/flight-mcp-workbench/tree/codex/second-121-actions/checks/second121) · [Original MCP setup](#run-it)
 
+**Developers aged 18+** · Would you ship it? [Review two checkout results in your browser](https://second-121-field.samq2106.chatgpt.site/review) in about 2 minutes, or [try your own JavaScript rule locally](https://second-121-field.samq2106.chatgpt.site/developer) in up to 10 minutes with Node 22+. Pick one. Feedback is optional. No code or logs are collected.
+
 [![Two receipts each total €363. Order A filled twice is a duplicate. Separately approved orders A and B are correct.](docs/second-121-receipts.svg)](https://second-121.samq2106.chatgpt.site/#test)
 
 Second 121 compares the buyer’s request, what the agent knew when it acted and what the seller actually recorded. All purchases are simulated. The project grew out of a missed bug in my own app. All [44 original tests](https://github.com/SaiManas2106/flight-mcp-workbench/blob/cba73741b45c6c32582f27e2f33ad21ec05b1dd7/docs/verification.md#L6) passed. Then a new test followed [the advice on line 89](https://github.com/SaiManas2106/flight-mcp-workbench/blob/cba73741b45c6c32582f27e2f33ad21ec05b1dd7/flight_mcp/service.py#L89) and bought the same trip twice.

@@ -2,11 +2,21 @@
 
 **Would you approve a €3 increase?** You asked an AI for one €180 ticket to London. The airline saved the booking. Its reply got lost. At second 121 the fare is €183. The agent can stay under your €200 per-ticket limit twice and still spend €363 on a single request.
 
-[**Try the flight**](https://second-121.samq2106.chatgpt.site/) · [Watch 64 seconds](https://second-121.samq2106.chatgpt.site/walkthrough.mp4?v=23) · [Test your checkout](https://second-121.samq2106.chatgpt.site/#start) · [Verify the evidence](https://github.com/SaiManas2106/flight-mcp-workbench/tree/04c13ab6b421e2197cf3a17e7f563b287318f982/checks/second121/evidence) · [Read the code](https://github.com/SaiManas2106/flight-mcp-workbench/tree/codex/second-121-actions/checks/second121) · [Original MCP setup](#run-it)
+[**Try the flight**](https://second-121.samq2106.chatgpt.site/) · [Watch 60 seconds](https://second-121.samq2106.chatgpt.site/#watch) · [Test your checkout](https://second-121.samq2106.chatgpt.site/#start) · [Verify the evidence](https://github.com/SaiManas2106/flight-mcp-workbench/tree/04c13ab6b421e2197cf3a17e7f563b287318f982/checks/second121/evidence) · [Read the code](https://github.com/SaiManas2106/flight-mcp-workbench/tree/codex/second-121-actions/checks/second121) · [Original MCP setup](#run-it)
 
 [![Two receipts each total €363. Order A filled twice is a duplicate. Separately approved orders A and B are correct.](docs/second-121-receipts.svg)](https://second-121.samq2106.chatgpt.site/#test)
 
 Second 121 compares the buyer’s request, what the agent knew when it acted and what the seller actually recorded. All purchases are simulated. The project grew out of a missed bug in my own app. All [44 original tests](https://github.com/SaiManas2106/flight-mcp-workbench/blob/cba73741b45c6c32582f27e2f33ad21ec05b1dd7/docs/verification.md#L6) passed. Then a new test followed [the advice on line 89](https://github.com/SaiManas2106/flight-mcp-workbench/blob/cba73741b45c6c32582f27e2f33ad21ec05b1dd7/flight_mcp/service.py#L89) and bought the same trip twice.
+
+## What if the first payment never started?
+
+[Try the frozen checkout](https://second-121.samq2106.chatgpt.site/vendure) · [Swap two receipts](https://second-121.samq2106.chatgpt.site/vendure#verify) · [Read the Vendure integration](https://github.com/SaiManas2106/flight-mcp-workbench/tree/3334074b02e43045bc197b1716d4af83724349d4/checks/second121/vendure)
+
+One pair of headphones, four retries. In five recreated interruptions, the shop permanently closed the unused payment attempt. After fresh approval, each cart finished once. If payment had already started, the agent waited for the original receipt.
+
+A [fresh GitHub Actions run](https://github.com/SaiManas2106/flight-mcp-workbench/actions/runs/52403442508) checked 26 more scenarios. Of 36 carts, 32 had one simulated payment each and four correctly stayed unpaid. A deliberate swap of two receipts failed even though every amount still balanced.
+
+The shop uses Vendure Core 3.9.0, our payment extension, scripted buyers and test payments. This is automated replication using project code. Independent developer feedback is still open.
 
 ## Check the receipts in one minute
 

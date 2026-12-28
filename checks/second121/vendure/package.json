@@ -1,0 +1,13 @@
+{
+  "name": "second121-vendure-replay",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Local synthetic checkout tests with a temporary PostgreSQL store",
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@vendure/core": "3.9.0",
+    "pg": "8.23.1"
+  }
+}

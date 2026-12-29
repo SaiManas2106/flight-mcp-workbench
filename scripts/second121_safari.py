@@ -2,7 +2,7 @@
 
 Run sudo safaridriver --enable once, then python3 scripts/second121_safari.py.
 Uses Apple's driver and the Python standard library. No feedback forms, accounts,
-actual purchases, or third-party test services. The workflow also runs Mobile Safari on a fresh
+actual purchases, or third-party test services. The workflow also runs Mobile Safari on a temporary
 iPhone 16 Pro Max simulator using the --simulator option.
 """
 import json
@@ -207,7 +207,7 @@ def main():
     session = '/session/' + info['sessionId']
     try:
         print('Browser', info['capabilities']['browserName'], info['capabilities']['browserVersion'])
-        assert info['capabilities']['browserName'].lower() == 'safari'
+        assert info['capabilities']['browserName'].lower() in ('safari', 'mobile safari')
         if MOBILE:
             print('Mobile platform', info['capabilities']['platformName'])
             assert info['capabilities']['platformName'].lower().startswith('ios')

@@ -1,14 +1,24 @@
 # Second 121 · Flight MCP Workbench
 
+Second 121 is a regression test for AI purchases. It checks the buyer’s request, what the agent knew when it acted and what the seller actually saved. All purchases are simulated.
+
 **Would you approve a €3 increase?** You asked an AI for one €180 ticket to London. The airline saved the booking. Its reply got lost. At second 121 the fare is €183. The agent can stay under your €200 per-ticket limit twice and still spend €363 on a single request.
 
 [**Try the flight**](https://second-121.samq2106.chatgpt.site/) · [Watch 60 seconds](https://second-121.samq2106.chatgpt.site/#watch) · [Test your checkout](https://second-121.samq2106.chatgpt.site/#start) · [Verify the evidence](https://github.com/SaiManas2106/flight-mcp-workbench/tree/04c13ab6b421e2197cf3a17e7f563b287318f982/checks/second121/evidence) · [Read the code](https://github.com/SaiManas2106/flight-mcp-workbench/tree/codex/second-121-actions/checks/second121) · [Original MCP setup](#run-it)
 
 **Developers aged 18+** · Would you ship it? [Review two checkout results in your browser](https://second-121-field.samq2106.chatgpt.site/review) in about 2 minutes, or [try your own JavaScript rule locally](https://second-121-field.samq2106.chatgpt.site/developer) in up to 10 minutes with Node 22+. Pick one. Feedback is optional. No code or logs are collected.
 
-[![Two receipts each total €363. Order A filled twice is a duplicate. Separately approved orders A and B are correct.](docs/second-121-receipts.svg)](https://second-121.samq2106.chatgpt.site/#test)
+[![Two receipts each total €363. Order A filled twice is a duplicate. Separately approved orders A and B are correct.](docs/second-121-receipts.svg)](https://second-121.samq2106.chatgpt.site/#receipts)
 
-Second 121 compares the buyer’s request, what the agent knew when it acted and what the seller actually recorded. All purchases are simulated. The project grew out of a missed bug in my own app. All [44 original tests](https://github.com/SaiManas2106/flight-mcp-workbench/blob/cba73741b45c6c32582f27e2f33ad21ec05b1dd7/docs/verification.md#L6) passed. Then a new test followed [the advice on line 89](https://github.com/SaiManas2106/flight-mcp-workbench/blob/cba73741b45c6c32582f27e2f33ad21ec05b1dd7/flight_mcp/service.py#L89) and bought the same trip twice.
+[**Try three checks on these receipts**](https://second-121.samq2106.chatgpt.site/#receipts). A price limit misses the duplicate. A one-seat rule blocks a legitimate second purchase. Choose **I need to see the orders**, then **Match requests** to see how to tell them apart. Open **Download this test** to run the same cases locally with Node 22+.
+
+```sh
+node --test ticket-pair.test.cjs
+```
+
+[**See the saved orders in Django Oscar**](https://second-121.samq2106.chatgpt.site/checkout-proof). After a restart, a retry with a new ID created two orders for one request. The fix kept the original €180 order and still allowed two separately requested purchases.
+
+This started with a bug in my own app. All [44 original tests](https://github.com/SaiManas2106/flight-mcp-workbench/blob/cba73741b45c6c32582f27e2f33ad21ec05b1dd7/docs/verification.md#L6) passed. Then a new test followed [the advice on line 89](https://github.com/SaiManas2106/flight-mcp-workbench/blob/cba73741b45c6c32582f27e2f33ad21ec05b1dd7/flight_mcp/service.py#L89) and bought the same trip twice.
 
 ## What if the first payment never started?
 

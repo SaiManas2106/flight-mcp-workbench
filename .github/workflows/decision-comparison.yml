@@ -1,0 +1,62 @@
+name: Second 121 decision comparison
+on:
+  push:
+    branches:
+      - evidence/vendure-recovery
+    paths:
+      - 'checks/second121/decisions/**'
+      - '.github/workflows/decision-comparison.yml'
+permissions:
+  contents: read
+
+jobs:
+  decisions:
+    name: Identical receipts and fresh price checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - name: Check packaged sources and 24 regression tests
+        working-directory: checks/second121/decisions
+        run: |
+          sha256sum -c SHA256SUMS
+          node --test *.test.cjs
+      - name: Take the fresh seed from this run
+        id: fresh
+        run: echo "seed=$((GITHUB_RUN_ID % 4294967296))" >> "$GITHUB_OUTPUT"
+      - name: Check a correct rule with the published action
+        uses: ./checks/second121/decisions
+        with:
+          policy: checks/second121/decisions/fixed.cjs
+          seed: ${{ steps.fresh.outputs.seed }}
+      - name: Save and replay the failures against both rules
+        working-directory: checks/second121/decisions
+        env:
+          SEED: ${{ steps.fresh.outputs.seed }}
+        run: |
+          status=0
+          node check.cjs discount.cjs --seed "$SEED" --save failure.json || status=$?
+          test "$status" = 1
+          status=0
+          node check.cjs discount.cjs --replay failure.json || status=$?
+          test "$status" = 1
+          node check.cjs fixed.cjs --replay failure.json
+          node - <<'NODE'
+          const {check,replay}=require('./check.cjs'), assert=require('node:assert/strict')
+          const fixed=require('./fixed.cjs')
+          const seed=Number(process.env.SEED)
+          for(const [name,fn] of Object.entries(require('./example-rules.cjs').alternatives)){
+            const row=check(fn,seed)
+            console.log(name,seed,row.originalPassed,row.extendedPassed,row.generatedPassed,row.limitProbe)
+            if(name==='control'){ assert.equal(row.status,'pass'); continue }
+            assert.equal(row.status,'fail')
+            assert.equal(replay(fn,row.regression).pass,false)
+            assert.equal(replay(fixed,row.regression).pass,true)
+          }
+          NODE
+          echo "Seed $SEED · 76 fixed and 2,592 generated histories plus one direct limit check per rule. Seven example rules failed and the corrected rule passed their saved cases. The new seed changes prices within the same generator." >> "$GITHUB_STEP_SUMMARY"

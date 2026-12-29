@@ -175,7 +175,9 @@ def layouts():
                                    b=>b.getBoundingClientRect());
           const art=doc.querySelector('.art').getBoundingClientRect();
           const airports=Array.from(doc.querySelectorAll('.art .airport .outline'),e=>e.getBoundingClientRect());
-          return {map:airports.length===2 && airports.every(r=>r.top>=art.top && r.bottom<=art.bottom),
+          const buttonsUseNativeTaps=Array.from(doc.querySelectorAll('#screen .choice .actions button'))
+              .every(b=>w.getComputedStyle(b).touchAction==='manipulation');
+          return {nativeTaps:buttonsUseNativeTaps,map:airports.length===2 && airports.every(r=>r.top>=art.top && r.bottom<=art.bottom),
                  width:w.innerWidth,height:w.innerHeight,doc:doc.documentElement.scrollWidth,
                  bottom:Math.ceil(Math.max(...buttons.map(b=>b.bottom))),
                  separate:buttons.length===2 && buttons[0].right<=buttons[1].left,
@@ -185,6 +187,7 @@ def layouts():
         assert result['width'] == width and result['height'] == height
         assert result['doc'] <= width and result['bottom'] <= height
         assert result['separate'] and result['minTap'] >= 44 and result['map']
+        assert result['nativeTaps'], 'Expected the release with native tap handling'
     print('PASS  Five phone-size flight frames in desktop Safari')
 
 

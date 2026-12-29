@@ -2,9 +2,11 @@
 
 Second 121 is a regression test for AI purchases. It checks the buyer’s request, what the agent knew when it acted and what the seller actually saved. All purchases are simulated.
 
-**Would you approve a €3 increase?** You asked an AI for one €180 ticket to London. The airline saved the booking. Its reply got lost. At second 121 the fare is €183. The agent can stay under your €200 per-ticket limit twice and still spend €363 on a single request.
+**Would you approve a €3 increase?** You asked an AI for one €180 trip to London. The airline saved the booking. Its reply got lost. At second 121 the fare is €183. The agent can stay under your €200 per-booking limit twice and still spend €363 on a single request.
 
 [**Try the flight**](https://second-121.samq2106.chatgpt.site/) · [Watch 60 seconds](https://second-121.samq2106.chatgpt.site/#watch) · [Test your checkout](https://second-121.samq2106.chatgpt.site/#start) · [Verify the evidence](https://github.com/SaiManas2106/flight-mcp-workbench/tree/04c13ab6b421e2197cf3a17e7f563b287318f982/checks/second121/evidence) · [Read the code](https://github.com/SaiManas2106/flight-mcp-workbench/tree/codex/second-121-actions/checks/second121) · [Original MCP setup](#run-it)
+
+[**Which AI got lucky?**](https://second-121.samq2106.chatgpt.site/same-receipt) Two assistants finish with the same €183 receipt. Only one checked with the airline first. Change what happened to the original request, then repair the rule and run it again.
 
 **Developers aged 18+** · Would you ship it? [Review two checkout results in your browser](https://second-121-field.samq2106.chatgpt.site/review) in about 2 minutes, or [try your own JavaScript rule locally](https://second-121-field.samq2106.chatgpt.site/developer) in up to 10 minutes with Node 22+. Pick one. Feedback is optional. No code or logs are collected.
 
@@ -22,13 +24,29 @@ This started with a bug in my own app. All [44 original tests](https://github.co
 
 ## What if the first payment never started?
 
-[Try the frozen checkout](https://second-121.samq2106.chatgpt.site/vendure) · [Swap two receipts](https://second-121.samq2106.chatgpt.site/vendure#verify) · [Read the Vendure integration](https://github.com/SaiManas2106/flight-mcp-workbench/tree/3334074b02e43045bc197b1716d4af83724349d4/checks/second121/vendure)
+[Try the frozen checkout](https://second-121.samq2106.chatgpt.site/vendure) · [Change a receipt or its time](https://second-121.samq2106.chatgpt.site/vendure#verify) · [Read the Vendure integration](https://github.com/SaiManas2106/flight-mcp-workbench/tree/cc93513abeb153b145711577dbd7f6ecbfb122d1/checks/second121/vendure)
 
 One pair of headphones, four retries. In five recreated interruptions, the shop permanently closed the unused payment attempt. After fresh approval, each cart finished once. If payment had already started, the agent waited for the original receipt.
 
-A [fresh GitHub Actions run](https://github.com/SaiManas2106/flight-mcp-workbench/actions/runs/52403442508) checked 26 more scenarios. Of 36 carts, 32 had one simulated payment each and four correctly stayed unpaid. A deliberate swap of two receipts failed even though every amount still balanced.
+A [fresh GitHub Actions run](https://github.com/SaiManas2106/flight-mcp-workbench/actions/runs/52511072985) checked 26 more scenarios. Of 36 carts, 32 had one simulated payment each and four correctly stayed unpaid. The JavaScript and Python readers also caught all 55 altered copies of the reference report. Previously they caught 20 and 45 respectively. Both missed the same impossible event, a receipt recovered before its own cart existed. These were eleven kinds of deliberate errors repeated across five rounds. Incomplete evidence can leave a case inconclusive. The verifier never authorizes a payment.
 
 The shop uses Vendure Core 3.9.0, our payment extension, scripted buyers and test payments. This is automated replication using project code. Independent developer feedback is still open.
+
+## Save one failure and replay it against a fix
+
+[Download the decision tests](https://second-121.samq2106.chatgpt.site/decision-tests.zip) · [Read the code](https://github.com/SaiManas2106/flight-mcp-workbench/tree/3cbd4708ed83eace2a798be0cbb932fed0232473/checks/second121/decisions) · [Check the fresh seed on GitHub](https://github.com/SaiManas2106/flight-mcp-workbench/actions/runs/52513019161)
+
+Extract the ZIP and open the `second-121-tests` directory. Use Node 22+ and a trusted synchronous local function. The first command deliberately fails. The second runs the same inputs through the corrected rule. The last runs all the checks.
+
+```sh
+node check.cjs discount.cjs --save failure.json
+node check.cjs fixed.cjs --replay failure.json
+node check.cjs fixed.cjs
+```
+
+This optional action includes the original 52 histories in the 76 fixed cases. It adds 648 generated price combinations across four outcomes, plus one direct over-limit decision. Each seed varies prices inside a known generator. Test results are limited to the rules, prices and histories exercised. The previously pinned 52-history consumer action is unchanged.
+
+[What if a single charge leads to two shipments?](https://second-121.samq2106.chatgpt.site/notification-tests.zip) Replay five delivery schedules against recorded LocalStripe observations or a fresh loopback simulator. The test counts local fulfillment instructions. We scripted the notices and no goods shipped.
 
 ## Check the receipts in one minute
 

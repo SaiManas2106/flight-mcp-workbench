@@ -9,9 +9,13 @@ permissions:
 
 jobs:
   safari:
-    name: Safari · flight, receipts, prices, links and film
+    name: Safari · macOS and iPhone 16 Pro Max on iOS ${{ matrix.runtime }}
+    strategy:
+      fail-fast: false
+      matrix:
+        runtime: ['18-5', '26-2']
     runs-on: macos-15-intel
-    timeout-minutes: 10
+    timeout-minutes: 14
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
@@ -22,15 +26,19 @@ jobs:
           sudo /usr/bin/safaridriver --enable
       - name: Verify the public simulation on macOS
         run: python3 -u scripts/second121_safari.py
-      - name: Boot the iOS 18.5 iPhone 16 Pro Max simulator
-        timeout-minutes: 5
+      - name: Start Mobile Safari in the foreground on the simulator
+        timeout-minutes: 8
+        env:
+          RUNTIME: ${{ matrix.runtime }}
         run: |
-          # Use the image's existing device and the runtime paired with Xcode 16.4.
-          runtime=com.apple.CoreSimulator.SimRuntime.iOS-18-5
+          runtime="com.apple.CoreSimulator.SimRuntime.iOS-$RUNTIME"
           echo "Selected $runtime"
           udid=$(xcrun simctl list devices available --json | python3 -c 'import json,sys; print(next(d["udid"] for d in json.load(sys.stdin)["devices"][sys.argv[1]] if d["name"]=="iPhone 16 Pro Max"))' "$runtime")
           echo "SIMULATOR_ID=$udid" >> "$GITHUB_ENV"
-          xcrun simctl bootstatus "$udid" -b
+          xcrun simctl boot "$udid"
+          open -a Simulator --args -CurrentDeviceUDID "$udid"
+          xcrun simctl bootstatus "$udid"
+          xcrun simctl launch "$udid" com.apple.mobilesafari
       - name: Verify the same release in iOS Safari
         run: python3 -u scripts/second121_safari.py --simulator
       - name: Shut down the temporary simulator

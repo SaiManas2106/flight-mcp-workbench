@@ -55,10 +55,67 @@ def visit(path):
     wait_for("document.readyState === 'complete' && document.querySelector('#screen, #records, iframe')")
 
 
+missed = []
+
+
 def click(css):
     until(lambda: js('return !!document.querySelector(arguments[0])', css), css)
     key = request('/element', {'using': 'css selector', 'value': css})[ELEMENT]
-    request('/element/' + key + '/click', {})
+    if not MOBILE:
+        request('/element/' + key + '/click', {})
+        return
+    # In a simulator a successful driver response alone does not establish
+    # input delivery. Listen in capture phase, before the site updates a view.
+    js("""
+       const selector=arguments[0], control=document.querySelector(selector);
+       if (!window.s121Events) {
+         window.s121Events=[];
+         for(const type of ['pointerdown','pointerup','click'])
+           document.addEventListener(type, ev=>{
+             const hit=ev.target.closest(window.s121Target);
+             window.s121Events.push([type,ev.isTrusted,!!hit,ev.target.tagName]);
+           },true);
+       }
+       window.s121Target=selector;
+       window.s121Events=[];
+       if (control.getBoundingClientRect().bottom>visualViewport.height ||
+           control.getBoundingClientRect().top<0) control.scrollIntoView({block:'center'});
+    """, css)
+    until(lambda: js("""
+       const e=document.querySelector(arguments[0]),r=e.getBoundingClientRect();
+       return e.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
+    """, css), 'The control is obscured: '+css)
+    for mode in ('touch', 'click'):
+        if mode=='touch':
+            try:
+                request('/actions', {'actions':[{
+                    'type':'pointer','id':'finger','parameters':{'pointerType':'touch'},
+                    'actions':[
+                        {'type':'pointerMove','duration':0,'origin':{ELEMENT:key},'x':0,'y':0},
+                        {'type':'pointerDown','button':0},
+                        {'type':'pause','duration':110},
+                        {'type':'pointerUp','button':0}
+                    ]
+                }]})
+            except RuntimeError as exc:
+                print('Touch driver response:',str(exc)[:220])
+        else:
+            request('/element/' + key + '/click', {})
+        try:
+            until(lambda: js("return window.s121Events.some(e=>e[0]==='click'&&e[1]&&e[2])"),
+                  'No trusted click delivered', 2)
+            print('Trusted',mode,css)
+            return
+        except AssertionError:
+            print('No trusted input',mode,css,js('return window.s121Events'))
+    # Isolate application behavior from input delivery. Keep the run red
+    # if any control required this diagnostic fallback.
+    missed.append(css)
+    print('DIAGNOSTIC DOM click only',css)
+    js("""
+        if (arguments[0]==='#filmStart') document.querySelector('#film video').muted=true;
+        document.querySelector(arguments[0]).click()
+    """,css)
 
 
 def mobile_layout():
@@ -203,7 +260,14 @@ def main():
     if MOBILE:
         caps.update({'platformName': 'iOS', 'safari:useSimulator': True,
                      'safari:deviceUDID': os.environ['SIMULATOR_ID']})
-    info = request('/session', {'capabilities': {'alwaysMatch': caps}})
+    try:
+        info = request('/session', {'capabilities': {'alwaysMatch': caps}})
+    except RuntimeError as exc:
+        if not MOBILE or 'session not created' not in str(exc):
+            raise
+        print('Mobile Safari is still launching. Retrying once.')
+        subprocess.run(['xcrun','simctl','launch',os.environ['SIMULATOR_ID'],'com.apple.mobilesafari'],check=True)
+        info = request('/session', {'capabilities': {'alwaysMatch': caps}})
     session = '/session/' + info['sessionId']
     try:
         print('Browser', info['capabilities']['browserName'], info['capabilities']['browserVersion'])
@@ -218,6 +282,9 @@ def main():
             except Exception as exc:
                 print('FAIL', test.__name__, str(exc))
                 failures.append(test.__name__)
+        if missed:
+            print('Missing trusted taps:',missed)
+            failures.append('iOS input delivery')
         if failures:
             raise SystemExit('Failed checks: ' + ', '.join(failures))
     finally:

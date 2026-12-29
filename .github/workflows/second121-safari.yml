@@ -8,39 +8,51 @@ permissions:
   contents: read
 
 jobs:
-  safari:
-    name: Safari · macOS and iPhone 16 Pro Max on iOS ${{ matrix.runtime }}
-    strategy:
-      fail-fast: false
-      matrix:
-        runtime: ['18-5', '26-2']
-    runs-on: macos-15-intel
-    timeout-minutes: 14
+  mac:
+    name: Safari · flight, receipts, prices, links and film
+    runs-on: macos-15
+    timeout-minutes: 7
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
-      - name: Enable the built-in Safari driver
+      - name: Verify the public simulation on macOS
         run: |
           /usr/bin/safaridriver --version
           sudo /usr/bin/safaridriver --enable
-      - name: Verify the public simulation on macOS
-        run: python3 -u scripts/second121_safari.py
-      - name: Start Mobile Safari in the foreground on the simulator
-        timeout-minutes: 8
+          python3 -u scripts/second121_safari.py
+
+  touch:
+    name: Mobile Safari · native iPhone taps · iOS ${{ matrix.runtime }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runtime: '18-5'
+            xcode: '16.4'
+          - runtime: '26-2'
+            xcode: '26.2'
+    runs-on: macos-15-intel
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Build temporary Apple UI test project and tap the public simulation
+        working-directory: scripts/second121-touch
         env:
           RUNTIME: ${{ matrix.runtime }}
+          DEVELOPER_DIR: /Applications/Xcode_${{ matrix.xcode }}.app/Contents/Developer
         run: |
+          export GEM_HOME="$RUNNER_TEMP/proj-gems"
+          if ! ruby -rxcodeproj -e 'exit(Xcodeproj::VERSION=="1.27.0")' 2>/dev/null; then
+            gem install --no-document xcodeproj --version 1.27.0
+          fi
+          ruby make_project.rb
           runtime="com.apple.CoreSimulator.SimRuntime.iOS-$RUNTIME"
-          echo "Selected $runtime"
           udid=$(xcrun simctl list devices available --json | python3 -c 'import json,sys; print(next(d["udid"] for d in json.load(sys.stdin)["devices"][sys.argv[1]] if d["name"]=="iPhone 16 Pro Max"))' "$runtime")
-          echo "SIMULATOR_ID=$udid" >> "$GITHUB_ENV"
-          xcrun simctl boot "$udid"
-          open -a Simulator --args -CurrentDeviceUDID "$udid"
-          xcrun simctl bootstatus "$udid"
-          xcrun simctl launch "$udid" com.apple.mobilesafari
-      - name: Verify the same release in iOS Safari
-        run: python3 -u scripts/second121_safari.py --simulator
-      - name: Shut down the temporary simulator
-        if: always() && env.SIMULATOR_ID != ''
-        run: xcrun simctl shutdown "$SIMULATOR_ID"
+          xcodebuild -version
+          echo "iPhone 16 Pro Max on $runtime"
+          xcodebuild test -project Touch.xcodeproj -scheme Touch -sdk iphonesimulator \
+            -destination "id=$udid" -parallel-testing-enabled NO -derivedDataPath "$RUNNER_TEMP/Derived" \
+            CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO

@@ -2,8 +2,9 @@
 
 Run sudo safaridriver --enable once, then python3 scripts/second121_safari.py.
 Uses Apple's driver and the Python standard library. No feedback forms, accounts,
-actual purchases, or third-party test services. The workflow also runs Mobile Safari on a temporary
-iPhone 16 Pro Max simulator using the --simulator option.
+actual purchases, or third-party test services. The optional --simulator flag runs extra diagnostics with a booted
+iPhone simulator specified by SIMULATOR_ID. The workflow instead tests mobile taps
+with native XCTest in scripts/second121-touch.
 """
 import json
 import os

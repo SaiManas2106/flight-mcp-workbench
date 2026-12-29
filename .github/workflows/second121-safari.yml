@@ -11,7 +11,7 @@ jobs:
   safari:
     name: Safari · flight, receipts, prices, links and film
     runs-on: macos-15
-    timeout-minutes: 7
+    timeout-minutes: 9
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
@@ -22,3 +22,12 @@ jobs:
           sudo /usr/bin/safaridriver --enable
       - name: Verify the public simulation on macOS
         run: python3 -u scripts/second121_safari.py
+      - name: Boot an iPhone 16 Pro Max in the Apple simulator
+        run: |
+          runtime=$(xcrun simctl list runtimes --json | python3 -c 'import json,sys; print(max((r for r in json.load(sys.stdin)["runtimes"] if r["isAvailable"] and ".iOS-" in r["identifier"]), key=lambda r: tuple(map(int,r["version"].split("."))))["identifier"])')
+          echo "Selected $runtime"
+          udid=$(xcrun simctl create "iPhone 16 Pro Max" com.apple.CoreSimulator.SimDeviceType.iPhone-16-Pro-Max "$runtime")
+          xcrun simctl bootstatus "$udid" -b
+          echo "SIMULATOR_ID=$udid" >> "$GITHUB_ENV"
+      - name: Verify the same release in iOS Safari
+        run: python3 -u scripts/second121_safari.py --simulator

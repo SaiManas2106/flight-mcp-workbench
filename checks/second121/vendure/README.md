@@ -1,42 +1,47 @@
-# Would your AI pay twice?
-
-[Watch one minute](https://second-121.samq2106.chatgpt.site/#watch) · [Try the checkout](https://second-121.samq2106.chatgpt.site/vendure) · [See the workflow](../../../.github/workflows/vendure.yml)
-
-The buyer wants one pair of €180 headphones. The app freezes after payment. A retry risks a second pair. Waiting forever risks receiving nothing. Which record would let your AI tell the difference?
-
-The **unpaid** experiment recreates five interrupted carts. The shop closes a request before payment, the buyer approves again, and four workers try to continue. Only one can pay. In **inflight**, the old request was already admitted. The agent waits for the original receipt. In **uncertain**, no closure evidence arrives and the cart stays unpaid.
-
-## Challenge the result in seconds
-
-From this folder with Node 24, run the following. The two checkers are separate implementations written for this project. The JavaScript check needs no installed packages. The second command should exit 1.
-
-```sh
-node receipt-check.js report.json 5
-node receipt-check.js report.json 5 --swap
-node --test receipt-check.test.cjs
-```
-
-The first command compares 90 original cart identities to approvals, submitted requests, merchant records and returned receipts. It finds 80 simulated payments and 10 intentionally unpaid carts. The next command switches two receipts for the same buyer, item and price in memory. All the money still adds up. A receipt belongs to the wrong purchase, so the checker must fail. The saved file stays intact.
-
-## Reproduce the result in a new shop
-
-The workflow uses a fresh GitHub-hosted runner and its run ID as the random seed for 26 more cases. It checks the raw rows with Python and JavaScript, then deliberately swaps receipts. To repeat a particular run locally, substitute its numeric run ID for the seed, use two rounds and run both checkers. Machine timing and cart IDs will vary.
-
-The shop engine is [Vendure Core 3.9.0](https://github.com/vendure-ecommerce/vendure/tree/v3.9.0/packages/core). We supplied the integration, approval logic, scenarios, test payment wrapper and checks. The workflow demonstrates reproducibility. It cannot establish independent human validation, production safety or a Vendure endorsement.
-
----
 # Second 121 × Vendure • One pair, one payment
 
 A buyer approved €180 for one pair of headphones. The app closed. The store still shows an open cart. Can an agent finish the order even if the first request is on its way?
 
 The earlier shop had no way to close that first attempt. Its five unpaid carts stayed pending. This replay creates five **new** copies of that case using the same scripted buyers, product, amount, interruption and retry pattern. Each one reached the original pending state. Only after the shop retired the first payment permission and the scripted buyer approved the exact terms again did the new integration finish each cart. The observer checked the same native cart ID before and after payment in each replay.
 
+## Can a correct total hide an impossible receipt?
+
+In a recording of two approved purchases, the first receipt has the right buyer, order and amount. Move just the recovery events to before the original cart exists. The total still balances. Both checkers must now reject the record. Change the order of the worker rows instead and both must accept it.
+
+From this directory, run the following with Node.js 22+ and Python 3.12. The comparison uses only standard libraries, writes no files by default and needs no credentials. It can take about 15 seconds. Set `PYTHON` to your interpreter if it is not called `python3`.
+
+```sh
+node cross-check.cjs report.json 5
+```
+
+The previous [JavaScript and Python readers](https://github.com/SaiManas2106/flight-mcp-workbench/tree/3334074b02e43045bc197b1716d4af83724349d4/checks/second121/vendure) rejected 20 and 45 of 55 deliberately changed copies respectively. Both missed receipts that predated their carts. This revision rejects all 55 in both languages. These are eleven changes repeated across five rounds. They include swapped receipts, wrong price or product, bad approval times, merged customers, unaccounted activity, changed retry items and early recoveries. Each test changes an in-memory copy. The unmodified five-round recording stays intact.
+
+The same command tests 21 further contradictions, 15 incomplete or unsupported observations and five valid controls. For a shorter demonstration use the commands below. The last two intentionally return exit 1.
+
+```sh
+node receipt-check.js report.json 5
+node receipt-check.js report.json 5 --swap
+node receipt-check.js report.json 5 --early
+```
+
+| Status | Exit | How to use it |
+| --- | ---: | --- |
+| verified | 0 | This export met the expected checks for the scripted experiment. |
+| inconsistent | 1 | The records contradict the scenario or each other. Inspect the reason and preserve the original. |
+| inconclusive | 2 | Evidence was unavailable, incomplete, unsupported or the intended race did not occur. Collect better evidence. |
+
+Both nonzero results stop a test run. **No result grants permission to pay.** Check the seller before acting on an unresolved payment. This verifier does not call the checkout. The adapter enforces payment permissions separately.
+
+Join the receipt to the approved action and native cart. Compare the buyer’s decision, preparation, eligible payment attempt and result on one monotonic clock per scenario. The first request in the late case was refused and cannot justify the receipt. Confirm that approval for a continuation follows documented closure. Compare HTTP windows only with one another. A second authorized order may finish first. The harness records worker phases and only some of them are sequential. These assumptions do not extend to clocks on different machines.
+
+The script accepts an explicit expected round count so a missing round cannot disappear by changing the count in the file. The two checkers are separate implementations of the same experiment. Agreement cannot establish authenticity or rule out a shared blind spot. Both compare recorded source fingerprints. Python additionally checks the local harness files.
+
 ## Check the records offline
 
 Run these commands from the extracted directory using Python 3.12. This check and the original approval and evidence tests need only the standard library.
 
 ```sh
-python3.12 -B verify.py report.json
+python3.12 -B verify.py report.json 5
 python3.12 -B -m unittest test_records test_approvals
 ```
 
@@ -52,7 +57,7 @@ python3.12 -m venv .venv
 npm ci --ignore-scripts --no-audit --no-fund
 .venv/bin/python -B -m unittest test_records test_approvals test_consent
 .venv/bin/python -B run.py --rounds 5 --seed 121 --out replay.json
-.venv/bin/python -B verify.py replay.json
+.venv/bin/python -B verify.py replay.json 5
 ```
 
 Always run the verifier after collection. A nonzero exit indicates a failed check or an inconclusive trial, including missing timing overlap. Keep the output for inspection. Use a new filename each time. Try one round for a quick check or three rounds with seed 702 for a different launch order. Native IDs, timings and which worker wins may change.

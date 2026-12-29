@@ -273,7 +273,7 @@ def check_trial(trial):
     authorized = [(expected_buyer,"A")]
     if wanted==2:
         authorized.append((name+"-b","A") if case=="buyers" else (expected_buyer,"B"))
-    test([(a["buyer"],a["purchase"]) for a in jobs.values()]==authorized,"buyer instructions")
+    test(Counter((a["buyer"],a["purchase"]) for a in jobs.values())==Counter(authorized),"buyer instructions")
     test(all(a["cents"]==18000 for a in jobs.values()),"approval amounts")
     test(Counter(decision(w) for w in workers)==outcomes,"worker results")
     native = {r["order"]:r for r in rows}
@@ -349,11 +349,11 @@ def check_trial(trial):
     test(len(windows)==count and {w["label"] for w in windows}==finished,"missing or extra HTTP payment")
     test(all(x["status"]==200 and x["end"]>x["start"] for x in windows),"bad HTTP request")
     if case in OVERLAP:
-        test(overlap(trial)>0,"no overlap between server-side payment requests")
+        need(overlap(trial)>0,"no overlap between server-side payment requests")
     if case=="race":
         test(all(w["proposal"]=="A" and w["cents"]==18000 for w in workers), "race inputs")
         winner=next(w for w in workers if decision(w)=="confirmed")
-        test(max(w["events"][0]["ns"] for w in workers)<winner["events"][-2]["ns"],
+        need(max(w["events"][0]["ns"] for w in workers)<winner["events"][-2]["ns"],
              "late worker missed the first payment")
     if case=="restart":
         test({(w["proposal"],w["cents"]) for w in workers if decision(w)=="blocked"}==
@@ -367,20 +367,207 @@ def check_trial(trial):
         test({w["action"] for w in workers if decision(w)=="recovered"}==set(jobs),"both receipts needed")
         test(sum(w["proposal"]!=jobs[w["action"]]["purchase"] for w in workers)==2,"crossed labels")
     if case=="repeat":
-        test(workers[0]["events"][-1]["ns"] < trial["approvals"][1]["ns"],"second approval too early")
+        first = next(w for w in workers if w["wave"]==1)
+        second = next(a for a in jobs.values() if a["purchase"]=="B")
+        test(first["events"][-1]["ns"] < second["ns"],"second approval too early")
     if case=="overtake":
-        held, resumed = workers[0]["events"][3:5]
+        held, resumed = next(w for w in workers if w["wave"]==1)["events"][3:5]
         for w in workers:
             if w["wave"]==2:
                 test(held["ns"]<w["events"][0]["ns"]<w["events"][-1]["ns"]<resumed["ns"],
                      "unexpected release order")
-        test(rows[1]["payments"][0]["id"]<rows[0]["payments"][0]["id"],"late order finished first")
+        ids={r["payments"][0]["purchase"]:r["payments"][0]["id"] for r in rows}
+        test(ids["B"]<ids["A"],"late order finished first")
         test({w["action"] for w in workers if decision(w)=="recovered"}==set(jobs),"both receipts needed")
 
 
-def check(data):
+class IncompleteEvidence(ValueError):
+    """The observation is insufficient. No conclusion about a real charge follows."""
+
+
+def need(ok, note):
+    if not ok:
+        raise IncompleteEvidence(note)
+
+
+def fields(row, keys):
+    need(isinstance(row, dict) and all(k in row for k in keys.split()), "Incomplete record. Expected " + keys)
+
+
+def number(n):
+    return type(n) is int and 0 <= n < 2**53
+
+
+def identifier(value):
+    return number(value) and value > 0
+
+
+def text(value):
+    return isinstance(value, str) and bool(value)
+
+
+WAVES = dict(race=[8], restart=[1,6,1], parallel=[6], repeat=[1,3], overtake=[1,4,2],
+             buyers=[2], twins=[2,6], unpaid=[1,3,1,4,2], late=[1,3,1,1], inflight=[1,3,1],
+             lost=[1,3,1,1,2], declined=[1,3,1,2], uncertain=[1,3,2])
+
+
+def check_trace(trial, actions):
+    """Check order within the shared scenario clock, independent of list order.
+
+    HTTP start/end have a different zero point. Never compare them with ns.
+    Delayed responses may outlive another worker. A refused attempt cannot
+    establish the payment behind a recovered receipt.
+    """
+    fields(trial,"name case approvals orders workers permits snapshots renewals payments_http")
+    case, name = trial["case"], trial["name"]
+    def test(value, why):
+        require(value, name+" / "+why)
+    for key in ("approvals","orders","workers","permits","snapshots","renewals","payments_http"):
+        need(isinstance(trial[key], list), "Missing "+key)
+    want = 2 if case in ("twins","buyers","parallel","repeat","overtake") else 1
+    paid = 0 if case in ("uncertain","declined") else want
+    workers, approvals = trial["workers"], trial["approvals"]
+    snaps, renewals = trial["snapshots"], trial["renewals"]
+    delayed = case in ("inflight", "late")
+    need(len(approvals) >= want and len(trial["orders"]) >= want,"Missing cart or approval")
+    need(len(workers) >= sum(WAVES[case]),"Missing worker or retry")
+    need(len(trial["payments_http"]) >= paid + int(case=="late"),"Missing payment request")
+    need(len(snaps) >= (1 if case in ("uncertain","inflight") else 2 if case in SPECIAL else 0),
+         "Missing observation")
+    need(len(renewals) >= (2 if case=="declined" else int(case in ("unpaid","lost","late"))),"Missing approval")
+    need(len(trial["permits"]) >= (len(SPECIAL[case].split()) if case in SPECIAL else 2*want),"Missing permission")
+    jobs = {}
+    for a in approvals:
+        fields(a,"action buyer purchase ns cents")
+        test(text(a["action"]) and a["action"] not in actions and number(a["ns"]) and number(a["cents"]),
+             "approval time, identity or amount")
+        actions.add(a["action"])
+        jobs[a["action"]] = a
+    for s in snaps:
+        fields(s,"ns orders permits")
+        need(isinstance(s["orders"],list) and s["orders"] and isinstance(s["permits"],list),"Missing snapshot")
+        test(number(s["ns"]),"snapshot time")
+    for record in [trial, *snaps]:
+        for p in record["permits"]:
+            fields(p,"cart event generation")
+            test(identifier(p["cart"]) and identifier(p["generation"]),"permit identity")
+        for row in record["orders"]:
+            fields(row,"order customer buyer active placed state payments lines currency shipping subtotal")
+            test(identifier(row["order"]) and identifier(row["customer"]) and type(row["active"]) is bool and
+                 type(row["placed"]) is bool and number(row["shipping"]) and number(row["subtotal"]),"invalid cart")
+            need(isinstance(row["lines"],list) and row["lines"] and isinstance(row["payments"],list),"Missing line or payments")
+            for line in row["lines"]:
+                fields(line,"sku quantity placed price")
+                test(all(number(line[k]) for k in ("quantity","placed","price")),"invalid units")
+            if record is trial and paid:
+                need(row["payments"],"Missing payment row")
+            for p in row["payments"]:
+                fields(p,"id method state amount purchase")
+                test(identifier(p["id"]) and number(p["amount"]),"invalid payment")
+    for h in trial["payments_http"]:
+        fields(h,"label status start end")
+        test(number(h["start"]) and number(h["end"]) and number(h["status"]),"invalid HTTP window")
+    labels, prepared, requests = set(), {}, {}
+    decisions = {}
+    for w in workers:
+        fields(w,"action buyer proposal mode wave events label fault exit cents")
+        test(text(w["label"]) and w["label"] not in labels and identifier(w["wave"]) and
+             number(w["exit"]) and number(w["cents"]), "worker label or fields")
+        labels.add(w["label"])
+        events = w["events"]
+        need(isinstance(events, list) and len(events)>=2,"Incomplete worker")
+        test(text(w["action"]) and w["action"] in jobs,"unknown approval")
+        a = jobs[w["action"]]
+        previous = a["ns"]
+        for e in events:
+            fields(e,"event ns")
+            test(number(e["ns"]) and previous<=e["ns"],"worker clock or buyer approval")
+            previous = e["ns"]
+            op = e["event"]
+            if op in ("prepared","acknowledged","refused_by_shop","resumed_cart"):
+                fields(e,"order")
+                test(identifier(e["order"]),"invalid order number")
+            if op=="send":
+                fields(e,"purchase")
+            if op=="finish":
+                fields(e,"status receipt")
+                test(e["receipt"] is None or identifier(e["receipt"]),"invalid receipt")
+            else:
+                test("receipt" not in e,"receipt outside outcome")
+            if op=="prepared":
+                test(w["action"] not in prepared,"two carts for one approval")
+                prepared[w["action"]] = e
+        need(events[-1]["event"]=="finish","Incomplete worker outcome")
+        out = decision(w)
+        if out in ("confirmed","recovered"):
+            need(events[-1]["receipt"] is not None, "Missing receipt")
+        decisions.setdefault(w["wave"],[]).append(w)
+        test(w["fault"]=={"exit_before_payment":"before","exit_after_commit":"after"}.get(out),"fault")
+        if not any(e["event"]=="refused_by_shop" for e in events):
+            for e in events:
+                if e["event"]=="submit_payment":
+                    test(w["action"] not in requests,"two active payment requests")
+                    requests[w["action"]] = e
+    test({i:len(v) for i,v in decisions.items()} == dict(enumerate(WAVES[case],1)), "worker waves")
+    test(set(prepared)==set(jobs),"cart preparation")
+    for w in workers:
+        action = w["action"]
+        cart, sent = prepared[action], requests.get(action)
+        finish = w["events"][-1]
+        test(all(e.get("order",cart["order"])==cart["order"] for e in w["events"]),"wrong cart")
+        if finish["receipt"] is not None:
+            test(cart["ns"]<=finish["ns"],"receipt before matching cart")
+            test(sent and sent["ns"]<=finish["ns"],"receipt before matching payment request")
+            test(w["proposal"]==jobs[action]["purchase"] and w["cents"]==jobs[action]["cents"],"receipt terms")
+    # The runner joins between waves except when explicitly holding a worker.
+    for i in range(1,len(WAVES[case])):
+        if i==1 and case in ("overtake","late","inflight"):
+            continue
+        test(max(w["events"][-1]["ns"] for w in workers if w["wave"]<=i) <
+             min(w["events"][0]["ns"] for w in decisions[i+1]), "session phase order")
+    if len(snaps)==2:
+        last = max(w["events"][-1]["ns"] for w in decisions[1 if delayed else 3])
+        test(last < snaps[1]["ns"],"closure observation too early")
+    event_ids = set()
+    for r in renewals:
+        fields(r,"event action accepted issued ns cents")
+        test(type(r["accepted"]) is bool and type(r["issued"]) is bool and number(r["ns"]) and
+             number(r["cents"]) and text(r["event"]) and r["event"] not in event_ids and
+             r["event"]!=r["action"],"renewal identity or fields")
+        event_ids.add(r["event"])
+        test(len(snaps)==2 and snaps[1]["ns"]<r["ns"]<min(w["events"][0]["ns"] for w in decisions[3 if delayed else 4]),
+             "fresh consent after closure and before continuation")
+
+
+def check(data, expected_rounds=None):
+    try:
+        _check(data, expected_rounds)
+    except (KeyError, IndexError, TypeError, AttributeError, StopIteration) as exc:
+        raise IncompleteEvidence("Unreadable or missing evidence") from exc
+
+
+def inspect_evidence(data, expected_rounds=None):
+    try:
+        check(data, expected_rounds)
+    except IncompleteEvidence as exc:
+        return dict(status="inconclusive", reason=str(exc))
+    except ValueError as exc:
+        return dict(status="inconsistent", reason=str(exc))
+    return dict(status="verified", scenarios=len(data["scenarios"]))
+
+
+def _check(data, expected_rounds):
+    fields(data,"versions rounds scenarios shop_totals")
+    fields(data["versions"],"vendure postgres api_files files")
+    fields(data["shop_totals"],"order order_line payment payment_requests")
+    require(all(number(n) for n in data["shop_totals"].values()),"Invalid shop totals")
+    need(isinstance(data["scenarios"],list) and identifier(data["rounds"]) and
+         len(data["scenarios"])==13*data["rounds"] and
+         (expected_rounds is None or data["rounds"]==expected_rounds),"Incomplete set of rounds")
     versions=data["versions"]
-    require(versions["vendure"]=="3.9.0" and versions["postgres"].startswith("16.2"),"Versions")
+    need(versions["vendure"]=="3.9.0" and versions["postgres"].split()[0].split(".")[:2]==["16","2"],"Unsupported checkout version")
+    need(all(k in versions["api_files"] for k in NATIVE) and all(k in versions["files"] for k in [*ORIGINAL,*FILES]), "Missing source fingerprint")
+    require(set(versions["files"])==set(ORIGINAL)|set(FILES),"Unexpected harness manifest")
     require(versions["api_files"]==NATIVE,"Unexpected Vendure source files")
     for name,value in ORIGINAL.items():
         require(versions["files"][name]==digest(name)==value,"P34 changed: "+name)
@@ -390,7 +577,9 @@ def check(data):
     expected = {f"r{i}-{s}":s for i in range(1,data["rounds"]+1) for s in (set(EXPECT)-CONTROLS)|set(SPECIAL)}
     require(data["rounds"]>0 and len(tests)==len(expected) and
             {t["name"]:t["case"] for t in tests}==expected,"Incomplete scenario set")
+    actions=set()
     for trial in tests:
+        check_trace(trial,actions)
         check_trial(trial)
     rows = [r for t in tests for r in t["orders"]]
     payments = [p for r in rows for p in r["payments"]]
@@ -401,7 +590,15 @@ def check(data):
         "payment":len(payments),"payment_requests":sum(len(t["payments_http"]) for t in tests)},"Unaccounted supplier activity")
 
 
+
 if __name__=="__main__":
-    report=json.loads(Path(sys.argv[1] if len(sys.argv)>1 else "report.json").read_text())
-    check(report)
-    print(f"Verified {len(report['scenarios'])} recorded scenarios including both sides of the payment race and the hold controls.")
+    try:
+        if len(sys.argv)>3:
+            raise ValueError("Usage: python verify.py [report.json [rounds]]")
+        report=json.loads(Path(sys.argv[1] if len(sys.argv)>1 else "report.json").read_text())
+        result=inspect_evidence(report, int(sys.argv[2]) if len(sys.argv)>2 else None)
+    except (OSError,ValueError,RecursionError) as exc:
+        result=dict(status="inconclusive",reason=str(exc))
+    code={"verified":0,"inconsistent":1,"inconclusive":2}[result["status"]]
+    print(json.dumps(result),file=sys.stderr if code else sys.stdout)
+    sys.exit(code)

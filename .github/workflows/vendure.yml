@@ -27,12 +27,14 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: '24'
-      - name: Compare 65 recorded cases and reject swapped receipts
+      - name: Check 65 cases and challenge both readers with 55 changed copies
         run: |
-          python -B verify.py report.json
+          python -B verify.py report.json 5
           python -B -m unittest test_records test_approvals
           node --test receipt-check.test.cjs
           node receipt-check.js report.json 5
+          node cross-check.cjs report.json 5 > audit.json
+          node -p 'JSON.stringify(require("./audit.json").counts)'
       - name: Install local simulator dependencies
         run: |
           python -m venv .venv
@@ -42,19 +44,29 @@ jobs:
       - name: Run 26 cases with the Actions run ID as a new seed
         run: |
           .venv/bin/python -B run.py --rounds 2 --seed "$GITHUB_RUN_ID" --out fresh.json
-          .venv/bin/python -B verify.py fresh.json
+          .venv/bin/python -B verify.py fresh.json 2
           node receipt-check.js fresh.json 2
+          node cross-check.cjs fresh.json 2 > fresh-audit.json
+          node -p 'JSON.stringify(require("./fresh-audit.json").counts)'
       - name: Deliberately swap two equal-price receipts in the fresh run
         run: |
           status=0
           node receipt-check.js fresh.json 2 --swap 2> swapped.txt || status=$?
           test "$status" = 1
           grep -F 'r1-twins · Receipt mismatch' swapped.txt
+          status=0
+          node receipt-check.js fresh.json 2 --early 2> early.txt || status=$?
+          test "$status" = 1
+          grep -F 'Receipt before matching cart' early.txt
           {
             echo '## Second 121 × Vendure'
             echo
             echo "Ran two rounds on a temporary PostgreSQL store. The test seed was $GITHUB_RUN_ID."
             echo 'Both Python and JavaScript checked the new records. All payments were simulated.'
+            echo
+            echo '### Both checkers agreed'
+            echo 'Recorded shop · 55 original contradictions and 21 additional contradictions caught. 15 insufficient records stayed inconclusive. Five valid controls passed.'
+            echo 'Fresh shop · repeated the eleven original changes in both new rounds, plus the same additional checks and controls.'
             echo
             echo '### Fresh checkout results'
             echo
@@ -63,14 +75,18 @@ jobs:
             echo '### Intentional error caught'
             echo
             cat swapped.txt
+            cat early.txt
             echo
             echo 'The swapped receipts changed no prices. The order identities gave away the error.'
-            echo 'This is automated replication using project code. It does not measure customer adoption.'
+            echo 'The early receipt kept its price and cart number but predated the cart. This is automated replication with simulated purchases.'
           } >> "$GITHUB_STEP_SUMMARY"
       - name: Retain the synthetic shop records for inspection
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: vendure-records
-          path: checks/second121/vendure/fresh.json
+          path: |
+            checks/second121/vendure/fresh.json
+            checks/second121/vendure/audit.json
+            checks/second121/vendure/fresh-audit.json
           if-no-files-found: error
           retention-days: 30

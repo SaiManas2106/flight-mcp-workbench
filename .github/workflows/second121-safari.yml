@@ -33,7 +33,7 @@ jobs:
           - runtime: '26-2'
             xcode: '26.2'
     runs-on: macos-15-intel
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
@@ -53,6 +53,11 @@ jobs:
           udid=$(xcrun simctl list devices available --json | python3 -c 'import json,sys; print(next(d["udid"] for d in json.load(sys.stdin)["devices"][sys.argv[1]] if d["name"]=="iPhone 16 Pro Max"))' "$runtime")
           xcodebuild -version
           echo "iPhone 16 Pro Max on $runtime"
+          if [ "$RUNTIME" = "26-2" ]; then
+            # Warm the first-run browser once, before the XCTest session starts.
+            xcrun simctl bootstatus "$udid" -b
+            xcrun simctl openurl "$udid" https://second-121.samq2106.chatgpt.site/
+          fi
           xcodebuild test -project Touch.xcodeproj -scheme Touch -sdk iphonesimulator \
             -destination "id=$udid" -parallel-testing-enabled NO -derivedDataPath "$RUNNER_TEMP/Derived" \
             CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO

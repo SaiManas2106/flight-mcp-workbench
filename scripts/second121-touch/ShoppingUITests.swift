@@ -1,4 +1,5 @@
 import XCTest
+import UIKit
 
 // Exercise the actual Safari app with XCTest taps on an ephemeral simulator.
 // No JavaScript injection, checkout credentials, forms or feedback submissions.
@@ -62,7 +63,35 @@ final class ShoppingUITests: XCTestCase {
         XCTAssertFalse(buy.frame.intersects(check.frame))
         XCTAssertGreaterThanOrEqual(buy.frame.height, 44)
         XCTAssertGreaterThanOrEqual(check.frame.height, 44)
-        tap("Book for €183")
+        if #available(iOS 26.0, *) {
+            // Use the center of the visible button in the Safari window.
+            // This avoids relying on the web accessibility node's hit point.
+            func thumbnail() -> String {
+                let shot = XCUIScreen.main.screenshot().image
+                let size = CGSize(width: 350, height: 350 * shot.size.height / shot.size.width)
+                let format = UIGraphicsImageRendererFormat()
+                format.scale = 1
+                let small = UIGraphicsImageRenderer(size: size, format: format).image { _ in
+                    shot.draw(in: CGRect(origin: .zero, size: size))
+                }
+                return small.jpegData(compressionQuality: 0.65)?.base64EncodedString() ?? ""
+            }
+            let before = thumbnail()
+            let frame = buy.frame
+            let point = browser.coordinate(withNormalizedOffset: .zero)
+                .withOffset(CGVector(dx: frame.midX, dy: frame.midY))
+            print("XCTest tap Book for €183 at the measured center")
+            point.tap()
+            if !browser.webViews.buttons["Replay and check first"].firstMatch.waitForExistence(timeout: 13) {
+                // Capture only the throwaway simulator used by this job.
+                // Keep the first-tap assertion strict. No scripted clicks.
+                print("SIMBEFORE " + before)
+                print("SIMAFTER " + thumbnail())
+                print(String(browser.debugDescription.suffix(4500)))
+            }
+        } else {
+            tap("Book for €183")
+        }
         let receipt = find("Replay and check first")
         XCTAssertTrue(receipt.exists)
         print("PASS  iPhone checkout reached the duplicate booking")

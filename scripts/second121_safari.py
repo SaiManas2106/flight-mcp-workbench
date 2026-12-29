@@ -14,10 +14,12 @@ from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 SITE = 'https://second-121.samq2106.chatgpt.site/'
-DRIVER = 'http://127.0.0.1:4444'
+
 ELEMENT = 'element-6066-11e4-a52e-4f735466cecf'
 session = ''
 MOBILE = '--simulator' in sys.argv
+PORT = '4445' if MOBILE else '4444'
+DRIVER = 'http://127.0.0.1:' + PORT
 
 
 def request(path, data=None, method=None):
@@ -25,7 +27,7 @@ def request(path, data=None, method=None):
     req = Request(DRIVER + session + path, data=payload, method=method,
                   headers={'Content-Type': 'application/json'})
     try:
-        with urlopen(req, timeout=50) as result:
+        with urlopen(req, timeout=150 if MOBILE and path == '/session' else 60) as result:
             return json.loads(result.read())['value']
     except HTTPError as exc:
         raise RuntimeError(exc.read().decode()[:900]) from exc
@@ -45,7 +47,7 @@ def until(condition, message, seconds=15):
 
 
 def wait_for(expression, seconds=15):
-    until(lambda: js('return !!(' + expression + ')'), expression, seconds)
+    until(lambda: js('return !!(' + expression + ')'), expression, seconds * (2 if MOBILE else 1))
 
 
 def visit(path):
@@ -188,11 +190,15 @@ def movie():
 def main():
     global session
     def ready():
+        if driver.poll() is not None:
+            raise RuntimeError(f'Apple driver exited with status {driver.returncode}')
         try:
             return request('/status') is not None
         except URLError:
             return False
-    until(ready, 'Safari driver did not start')
+    print('Waiting for Apple driver on port', PORT)
+    until(ready, 'Safari driver did not start', 150 if MOBILE else 40)
+    print('Apple driver ready')
     caps = {'browserName': 'safari'}
     if MOBILE:
         caps.update({'platformName': 'iOS', 'safari:useSimulator': True,
@@ -204,7 +210,7 @@ def main():
         assert info['capabilities']['browserName'].lower() == 'safari'
         if MOBILE:
             print('Mobile platform', info['capabilities']['platformName'])
-            assert info['capabilities']['platformName'].lower() == 'ios'
+            assert info['capabilities']['platformName'].lower().startswith('ios')
         failures = []
         for test in (mobile_layout if MOBILE else layouts, flight, decisions, movie):
             try:
@@ -219,9 +225,9 @@ def main():
 
 
 if __name__ == '__main__':
-    driver = subprocess.Popen(['/usr/bin/safaridriver', '-p', '4444'])
+    driver = subprocess.Popen(['/usr/bin/safaridriver', '-p', PORT])
     try:
         main()
     finally:
         driver.terminate()
-        driver.wait(timeout=10)
+        driver.wait(timeout=45)

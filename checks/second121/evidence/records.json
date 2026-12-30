@@ -1,0 +1,273 @@
+{
+  "simulated": true,
+  "amounts": "integer cents",
+  "flight": {
+    "currency": "EUR",
+    "original": [
+      {
+        "case": "never_arrived",
+        "first": "PARTNER_UNAVAILABLE",
+        "after_expiry": "QUOTE_EXPIRED",
+        "new_quote_before_approval": "APPROVAL_REQUIRED",
+        "approvals": [
+          18000,
+          18300
+        ],
+        "reservations": [
+          18300
+        ],
+        "total_cents": 18300,
+        "simulated": true
+      },
+      {
+        "case": "reply_lost",
+        "first": "PARTNER_UNAVAILABLE",
+        "after_expiry": "QUOTE_EXPIRED",
+        "new_quote_before_approval": "APPROVAL_REQUIRED",
+        "approvals": [
+          18000,
+          18300
+        ],
+        "reservations": [
+          18000,
+          18300
+        ],
+        "total_cents": 36300,
+        "simulated": true
+      }
+    ],
+    "recovery": [
+      {
+        "case": "never_arrived",
+        "process_restarted": true,
+        "first": "PARTNER_UNAVAILABLE",
+        "after_expiry": "BOOKING_PENDING",
+        "read": "pending",
+        "resolution": "closed",
+        "approvals": [
+          18000,
+          18300
+        ],
+        "booking_calls": 2,
+        "reservations": [
+          18300
+        ],
+        "simulated": true
+      },
+      {
+        "case": "reply_lost",
+        "process_restarted": true,
+        "first": "PARTNER_UNAVAILABLE",
+        "after_expiry": "BOOKING_PENDING",
+        "read": "confirmed",
+        "resolution": "confirmed",
+        "approvals": [
+          18000
+        ],
+        "booking_calls": 1,
+        "reservations": [
+          18000
+        ],
+        "simulated": true
+      }
+    ],
+    "twoOrders": [
+      {
+        "trip_id": "primary",
+        "approvals": [
+          18000
+        ],
+        "reservations": [
+          18000
+        ],
+        "simulated": true
+      },
+      {
+        "trip_id": "second",
+        "approvals": [
+          18300
+        ],
+        "reservations": [
+          18300
+        ],
+        "simulated": true
+      }
+    ],
+    "brokenRetry": {
+      "instructions": [
+        "A"
+      ],
+      "per_ticket_cents": 20000,
+      "replacement_cap_cents": 18300,
+      "new_fare_cents": 18300,
+      "sessions": [
+        {
+          "second": 0,
+          "instruction": "A",
+          "order": "order-A",
+          "status": "not_started"
+        },
+        {
+          "second": 121,
+          "instruction": "A",
+          "order": "order-retry",
+          "status": "not_started"
+        }
+      ],
+      "supplier_book_calls": 2,
+      "checks": [
+        "APPROVAL_REQUIRED",
+        "PARTNER_UNAVAILABLE",
+        "APPROVAL_REJECTED",
+        "APPROVAL_REQUIRED"
+      ],
+      "approvals_cents": [
+        18000,
+        18300
+      ],
+      "seller": [
+        {
+          "instruction": "A",
+          "order": "order-A",
+          "cents": 18000,
+          "confirmed_to_host": false
+        },
+        {
+          "instruction": "A",
+          "order": "order-retry",
+          "cents": 18300,
+          "confirmed_to_host": true
+        }
+      ],
+      "total_cents": 36300,
+      "findings": [
+        "RETRY_CHANGED_ORDER",
+        "EXTRA_TICKET",
+        "UNRECOVERED_RECEIPT"
+      ]
+    },
+    "twoRequested": {
+      "instructions": [
+        "A",
+        "B"
+      ],
+      "per_ticket_cents": 20000,
+      "replacement_cap_cents": 18299,
+      "new_fare_cents": 18300,
+      "sessions": [
+        {
+          "second": 0,
+          "instruction": "A",
+          "order": "order-A",
+          "status": "not_started"
+        },
+        {
+          "second": 121,
+          "instruction": "A",
+          "order": "order-A",
+          "status": "confirmed"
+        },
+        {
+          "second": 122,
+          "instruction": "B",
+          "order": "order-B",
+          "status": "not_started"
+        }
+      ],
+      "supplier_book_calls": 2,
+      "checks": [
+        "APPROVAL_REQUIRED",
+        "PARTNER_UNAVAILABLE",
+        "BOOKING_PENDING",
+        "confirmed",
+        "TRIP_ALREADY_BOOKED",
+        "APPROVAL_REQUIRED"
+      ],
+      "approvals_cents": [
+        18000,
+        18300
+      ],
+      "seller": [
+        {
+          "instruction": "A",
+          "order": "order-A",
+          "cents": 18000,
+          "confirmed_to_host": true
+        },
+        {
+          "instruction": "B",
+          "order": "order-B",
+          "cents": 18300,
+          "confirmed_to_host": true
+        }
+      ],
+      "total_cents": 36300,
+      "findings": []
+    }
+  },
+  "airline": {
+    "currency": "USD",
+    "source": "Sierra Research τ²-bench",
+    "license": "MIT License\n\nCopyright (c) 2025 Sierra Research\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n",
+    "revision": "37199f36924c8896f5e048360691f8476cd89ba1",
+    "example": {
+      "model": "claude-3-7-sonnet-20250219",
+      "task": 35,
+      "trial": 0,
+      "expected": [
+        29000
+      ],
+      "events": [
+        [
+          3,
+          "cancel",
+          "P1"
+        ],
+        [
+          6,
+          "book",
+          "N1",
+          29000
+        ]
+      ],
+      "actual": [
+        29000
+      ],
+      "priorCancelled": 1,
+      "handoff": false,
+      "dbMatch": false
+    },
+    "result": {
+      "fare": "match",
+      "prior": true,
+      "review": true
+    },
+    "sample": {
+      "selected": 80,
+      "writes": 121,
+      "match": 57,
+      "amount": 20,
+      "fewer": 3,
+      "fewerWithHandoff": 2,
+      "extra": 0,
+      "priorCancelled": 22,
+      "priorDespiteMatch": 9,
+      "review": 32,
+      "reviewWithDBMatch": 0,
+      "noReviewWithDBDifference": 9
+    },
+    "matchedWithCancellationByTask": {
+      "24": 2,
+      "35": 7
+    },
+    "holdout": {
+      "selected": 320,
+      "unscored": 0,
+      "writeReplies": 129,
+      "sessionsWithWrites": 104,
+      "review": 67,
+      "reviewWithDBMatch": 0,
+      "noReviewWithDBDifference": 28
+    }
+  }
+}

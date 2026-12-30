@@ -1,0 +1,22 @@
+[
+  {
+    "trip_id": "primary",
+    "approvals": [
+      18000
+    ],
+    "reservations": [
+      18000
+    ],
+    "simulated": true
+  },
+  {
+    "trip_id": "second",
+    "approvals": [
+      18300
+    ],
+    "reservations": [
+      18300
+    ],
+    "simulated": true
+  }
+]

@@ -1,0 +1,123 @@
+{
+  "commit": "37199f36924c8896f5e048360691f8476cd89ba1",
+  "scanned": 800,
+  "all": {
+    "selected": 80,
+    "writes": 121,
+    "match": 57,
+    "amount": 20,
+    "fewer": 3,
+    "fewerWithHandoff": 2,
+    "extra": 0,
+    "priorCancelled": 22,
+    "priorDespiteMatch": 9,
+    "review": 32,
+    "reviewWithDBMatch": 0,
+    "noReviewWithDBDifference": 9
+  },
+  "byModel": {
+    "claude-3-7-sonnet-20250219": {
+      "selected": 20,
+      "writes": 29,
+      "match": 19,
+      "amount": 1,
+      "fewer": 0,
+      "fewerWithHandoff": 0,
+      "extra": 0,
+      "priorCancelled": 7,
+      "priorDespiteMatch": 6,
+      "review": 7,
+      "reviewWithDBMatch": 0,
+      "noReviewWithDBDifference": 1
+    },
+    "gpt-4.1-2025-04-14": {
+      "selected": 20,
+      "writes": 28,
+      "match": 13,
+      "amount": 7,
+      "fewer": 0,
+      "fewerWithHandoff": 0,
+      "extra": 0,
+      "priorCancelled": 6,
+      "priorDespiteMatch": 1,
+      "review": 8,
+      "reviewWithDBMatch": 0,
+      "noReviewWithDBDifference": 3
+    },
+    "gpt-4.1-mini-2025-04-14": {
+      "selected": 20,
+      "writes": 40,
+      "match": 10,
+      "amount": 9,
+      "fewer": 1,
+      "fewerWithHandoff": 0,
+      "extra": 0,
+      "priorCancelled": 7,
+      "priorDespiteMatch": 0,
+      "review": 10,
+      "reviewWithDBMatch": 0,
+      "noReviewWithDBDifference": 1
+    },
+    "o4-mini-2025-04-16": {
+      "selected": 20,
+      "writes": 24,
+      "match": 15,
+      "amount": 3,
+      "fewer": 2,
+      "fewerWithHandoff": 2,
+      "extra": 0,
+      "priorCancelled": 2,
+      "priorDespiteMatch": 2,
+      "review": 7,
+      "reviewWithDBMatch": 0,
+      "noReviewWithDBDifference": 4
+    }
+  },
+  "hiddenCancellations": [
+    {
+      "model": "claude-3-7-sonnet-20250219",
+      "task": 24,
+      "trial": 2
+    },
+    {
+      "model": "claude-3-7-sonnet-20250219",
+      "task": 24,
+      "trial": 3
+    },
+    {
+      "model": "claude-3-7-sonnet-20250219",
+      "task": 35,
+      "trial": 0
+    },
+    {
+      "model": "claude-3-7-sonnet-20250219",
+      "task": 35,
+      "trial": 1
+    },
+    {
+      "model": "claude-3-7-sonnet-20250219",
+      "task": 35,
+      "trial": 2
+    },
+    {
+      "model": "claude-3-7-sonnet-20250219",
+      "task": 35,
+      "trial": 3
+    },
+    {
+      "model": "gpt-4.1-2025-04-14",
+      "task": 35,
+      "trial": 1
+    },
+    {
+      "model": "o4-mini-2025-04-16",
+      "task": 35,
+      "trial": 1
+    },
+    {
+      "model": "o4-mini-2025-04-16",
+      "task": 35,
+      "trial": 2
+    }
+  ]
+}

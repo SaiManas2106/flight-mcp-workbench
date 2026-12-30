@@ -7,7 +7,7 @@ const {isDeepStrictEqual:same}=require('node:util')
 
 const SeatLimits=require('./limits.cjs')
 
-// Keep the original PRNG stream and replay IDs 1–649 stable.
+// Keep the original PRNG stream and replay IDs 1–1465 stable.
 function generate(seed) {
   function random(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed}
   const items=[]
@@ -31,11 +31,44 @@ function generate(seed) {
       for(const maxReplacement of [cap,next-1,next]) histories.push({first,next,limit,maxReplacement})
     }
   }
-  return {original:items,histories,seats}
+  // Append deterministic boundary probes after the seeded groups. Keep the two
+  // review examples first so each defect saves the same small replay at any seed.
+  const boundaries=[], extraSeats=[]
+  const seen=new Set(), seenSeats=new Set()
+  function add(first,next,limit,maxReplacement) {
+    const key=[first,next,limit,maxReplacement].join('/')
+    if(seen.has(key))return
+    seen.add(key)
+    boundaries.push({first,next,limit,maxReplacement})
+    // Only direct second-seat decisions may use prices above the limit.
+    for(const delta of [-1,0,1,25,100,1500]){
+      const fare=limit+delta
+      const id=[first,fare,limit,maxReplacement].join('/')
+      if(seenSeats.has(id))continue
+      seenSeats.add(id)
+      extraSeats.push({state:'second',first,next:fare,limit,maxReplacement})
+    }
+  }
+  add(18000,15000,20000,20000)
+  add(20000,18300,20000,20000)
+  for(const first of [399,4800,18000,18299,20000,24999]){
+    for(const limit of new Set([first,first+1,first+2000,Math.max(first,20000)])){
+      const offers=new Set([first,first+1,limit-1,limit,15000,18300])
+      for(const pct of [50,75,80,85,90,100,110,125]){
+        const mid=Math.floor(first*pct/100)
+        for(const offset of [-1,0,1])offers.add(mid+offset)
+      }
+      for(const next of offers){
+        if(next<1||next>limit)continue
+        for(const cap of new Set([0,next-1,next,limit]))add(first,next,limit,cap)
+      }
+    }
+  }
+  return {original:items,histories,seats,boundaries,extraSeats}
 }
 function prices(seed) {
-  const {original,histories}=generate(seed)
-  return original.concat(histories)
+  const {original,histories,boundaries}=generate(seed)
+  return original.concat(histories,boundaries)
 }
 // Check what the buyer wanted and when another submission was justified.
 // Do this independently of the bundled checker's status.
@@ -55,11 +88,11 @@ function expectation(r,o){
 function sweep(policy,seed=301226,only=0){
   if(typeof policy!=='function') throw new TypeError('Export a synchronous decision function.')
   if(!Number.isInteger(seed)||seed<0||seed>4294967295) throw Error('Seed must be an unsigned 32-bit integer.')
-  const {original,histories,seats}=generate(seed)
+  const {original,histories,seats,boundaries,extraSeats}=generate(seed)
   const audit=Array.from(SeatLimits.audit())
-  const last=original.length+1+audit.length+seats.length+histories.length
+  const last=original.length+1+audit.length+seats.length+histories.length+boundaries.length+extraSeats.length
   if(!Number.isInteger(only)||only<0||only>last) throw Error('Use 0 for all or 1 to '+last+' for a replay.')
-  const out={seed,combinations:0,histories:0,failed:0,limitProbe:'skipped',firstFailure:null}
+  const out={seed,combinations:0,histories:0,failed:0,limitProbe:'skipped',firstFailure:null,examples:{}}
   const failed=record=>{out.firstFailure??=record}
   let index=0
   function historyGroup(inputs) {
@@ -70,7 +103,11 @@ function sweep(policy,seed=301226,only=0){
       for(const row of PurchaseTrial.run(policy,o)){
         out.histories++
         const independent=expectation(row,o)
-        if(!independent.pass||row.result.status!=='pass'){
+        const pass=independent.pass&&row.result.status==='pass'
+        const name=o===boundaries[0]&&row.id==='saved'?'discount':
+          o===boundaries[1]&&row.id==='second'?'separate':null
+        if(name)out.examples[name]={pass,code:row.result.code,receipts:independent.actual}
+        if(!pass){
           out.failed++
           failed({index,history:row.id,input:o,expected:independent,code:row.result.code,steps:row.history.events})
         }
@@ -96,6 +133,8 @@ function sweep(policy,seed=301226,only=0){
   out.centAudit=directGroup(audit)
   out.seededLimits=directGroup(seats)
   historyGroup(histories)
+  historyGroup(boundaries)
+  out.extraLimits=directGroup(extraSeats)
   return out
 }
 module.exports={sweep,prices}

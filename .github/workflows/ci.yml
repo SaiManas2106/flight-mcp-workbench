@@ -4,7 +4,7 @@ permissions:
   contents: read
 jobs:
   starter:
-    name: Full checkout decision check and 11 regression rules
+    name: Full checkout decision check and 13 regression rules
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -23,12 +23,14 @@ jobs:
           node second121-flight.cjs ./same-fare.cjs --save case.json || status=$?
           test "$status" -eq 1
           node second121-flight.cjs ./check-first.cjs --replay case.json
+      - name: Catch the €330 duplicate and allow the two approved tickets totaling €383
+        run: node --test tests/checkout-boundaries.test.cjs
       - name: Run the README demo
         run: |
           cd tests/second-121
           node second121-flight.cjs --demo
       - run: node --test ticket-pair.test.cjs
-      - name: Reject all 11 faulty policies and verify saved failures
+      - name: Reject all 13 faulty policies and verify saved failures
         run: node --test tests/second-121.test.cjs
   limits:
     name: Exact-cent spending limits

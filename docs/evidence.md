@@ -26,13 +26,15 @@ One archived simulation booked the expected $290 San Francisco flight and also c
 
 [Retry at the same fare](https://second-121.samq2106.chatgpt.site/check?rule=flat) gets all four opening examples right. In each, the second fare is higher. It also checks the price of a separately requested seat correctly. When the original €180 ticket is saved and its reply is lost, a fresh €180 quote can still buy a second ticket. Run the [starter](../tests/second-121/#3-keep-a-failure-and-test-the-fix) to save this failure and try the same input with the repaired rule.
 
-[The automated comparison](../tests/second-121.test.cjs) requires all 11 deliberately faulty examples to fail and the reference rule to pass. The examples share assumptions with the tests. This is a coverage check on synthetic decisions. It does not measure reliability in the field.
+[The automated comparison](../tests/second-121.test.cjs) requires all 13 deliberately faulty examples to fail and the reference rule to pass. The examples share assumptions with the tests. This is a coverage check on synthetic decisions. It does not measure reliability in the field.
+
+[Reproduce both receipt checks](../tests/checkout-boundaries.test.cjs) with **node --test tests/checkout-boundaries.test.cjs** from the repository root. Each example passes all 76 fixed histories. The expanded check catches two tickets for one request (€330) and the missing second ticket for two approved requests (€200 instead of €383). The test saves each input, replays both rules and compares the request IDs, amounts and order submissions.
 
 ## Which test should I use?
 
 | Your question | Where to start |
 | --- | --- |
-| What will my rule decide after a timeout? | [76 fixed histories, 3,168 generated histories and 673 price decisions](../tests/second-121/) · [Add a CI step](../tests/second-121/github-actions-step.yml) |
+| What will my rule decide after a timeout? | [76 fixed histories, 10,140 generated histories and 4,441 price decisions](../tests/second-121/) · [Add a CI step](../tests/second-121/github-actions-step.yml) |
 | Can rounding cause an overpayment or reject an approved seat? | [Change the limit](https://second-121.samq2106.chatgpt.site/limits) · [Run the full price suite](../checks/second121/decisions/) |
 | Could a receipt belong to the wrong order? | [Python or Node receipt check](https://second-121.samq2106.chatgpt.site/match#mine) |
 | Do prices and replacement approvals change the result? | [52 simulated histories](https://second-121.samq2106.chatgpt.site/#start) for named or async JavaScript exports · [Adapter contract](https://github.com/SaiManas2106/flight-mcp-workbench/tree/04c13ab6b421e2197cf3a17e7f563b287318f982/checks/second121/QUICKSTART.md) · [Pinned workflow](https://github.com/SaiManas2106/flight-mcp-workbench/tree/04c13ab6b421e2197cf3a17e7f563b287318f982/checks/second121/purchase-safety.yml) |

@@ -48,7 +48,7 @@ In GitHub Actions, copy this folder into your repository under `checks/second121
 
 ## What the counts mean
 
-The suite runs **76 fixed histories** including the original 52. It also runs **3,168 generated histories** and **673 direct decisions**. Each direct decision is a separate-seat request. A proposed price can exceed the limit in this test, so no attempt to pay is simulated. The seeded generator uses deterministic inputs, which can overlap. These are regression tests, without a claim about real-world frequency.
+The suite runs **76 fixed histories** including the original 52. It also runs **10,140 generated histories** and **4,441 direct decisions**. Each direct decision is a separate-seat request. A proposed price can exceed the limit in this test, so no attempt to pay is simulated. The seeded generator uses deterministic inputs, which can overlap. These are regression tests, without a claim about real-world frequency.
 
 | Replay index | Inputs | What runs |
 | --- | --- | --- |
@@ -57,6 +57,12 @@ The suite runs **76 fixed histories** including the original 52. It also runs **
 | 650–1249 | Every limit from €182.00 through €183.99 | 600 direct decisions, one cent below, equal and one cent above each limit |
 | 1250–1321 | 24 seeded fractional limits with an independent replacement cap | 72 direct decisions |
 | 1322–1465 | 24 seeded limits, two affordable prices and three replacement caps | 576 histories |
+| 1466–3208 | 1,743 additional combinations of discounts, full first-seat limits and replacement caps | 6,972 histories |
+| 3209–6976 | 628 groups with six second-seat prices from one cent below to €15 over the limit | 3,768 direct decisions |
+
+Cases 1–1465 retain their original selection and order. The new groups are deterministic on every seed. The 10,140 generated histories combine the 3,168 prior histories and 6,972 boundary histories. The 4,441 direct decisions include the prior 673. Counts describe checks, and inputs may overlap.
+
+**Two deliberate failures**. Run `node check.cjs deal.cjs --save discount.json` or `node check.cjs pooled.cjs --save separate.json`. Both should exit 1. Replay with `node check.cjs fixed.cjs --replay discount.json` or `node check.cjs fixed.cjs --replay separate.json`. The €330 duplicate becomes one €180 booking. The missing second ticket becomes two requested seats at €200 and €183. Use `node sweep.cjs fixed.cjs 301226 1466` for the first price pair or index 1467 for the second.
 
 For the 600 fixed decisions, [rounded.cjs](rounded.cjs) makes 100 over-limit buys and 194 unnecessary holds. [fixed.cjs](fixed.cjs) gets all 600 right. These controls are deliberately constructed.
 

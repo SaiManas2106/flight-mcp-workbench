@@ -31,6 +31,9 @@ function check(rule,seed){
   })
   const failed=rows.find(r=>!r.pass)
   const gen=sweep(rule,seed)
+  const groups=[gen.legacyLimit,gen.centAudit,gen.seededLimits,gen.extraLimits]
+  if(gen.histories!==10140 || groups.some((r,i)=>r.cases!==[1,600,72,3768][i]) ||
+    !gen.examples.discount || !gen.examples.separate)throw Error('Incomplete decision run')
   const err=gen.firstFailure
   const regression=failed?{version:historyFormat,history:failed.history,input:failed.input}:
     err?.history==='limit'?SeatLimits.regression(err.input,err):
@@ -39,7 +42,11 @@ function check(rule,seed){
   const result={version:SeatLimits.format,seed,originalPassed:rows.slice(0,52).filter(r=>r.pass).length,extendedPassed:fixed,
     generatedPassed:gen.histories-gen.failed,generated:gen.histories,limitProbe:gen.limitProbe,
     legacyLimit:gen.legacyLimit,centAudit:gen.centAudit,seededLimits:gen.seededLimits,
+    extraLimits:gen.extraLimits,examples:gen.examples,
+    pricePassed:groups.reduce((n,r)=>n+r.correct,0),priceTotal:groups.reduce((n,r)=>n+r.cases,0),
     status:regression?'fail':'pass',regression}
+  const all=fixed===76 && gen.failed===0 && groups.every(r=>r.correct===r.cases)
+  if(all===Boolean(regression))throw Error('Incomplete verdict')
   if(regression){
     const repeat=replay(rule,regression)
     if(repeat.pass || (regression.history==='limit' && regression.actual!==repeat.actual)) throw Error('Decision changed during replay. Use a deterministic rule.')

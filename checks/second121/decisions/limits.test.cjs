@@ -39,12 +39,12 @@ test('a different first-order allowance never caps an approved new seat', () => 
     assert.equal(fixed({...o,state:'unknown'}),'wait')
     assert.equal(limits.assess(fixed,seat(18299,18300,cap)).actual,'wait')
   }
-  const generated = prices(seed).slice(648)
+  const generated = prices(seed).slice(648,792)
   assert.equal(generated.length,144)
   assert.ok(generated.every(o=>o.limit%100!==0 && o.limit>=o.next))
   assert.ok(generated.some(o=>o.maxReplacement<o.first && o.limit===o.next))
   assert.ok(generated.some(o=>o.maxReplacement===o.next && o.limit===o.next))
-  assert.notDeepEqual(generated,prices(seed+1).slice(648))
+  assert.notDeepEqual(generated,prices(seed+1).slice(648,792))
 })
 
 test('save and replay use exact inputs, including a different cap and the original intent', () => {

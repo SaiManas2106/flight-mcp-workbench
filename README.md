@@ -29,19 +29,21 @@ In the [four opening examples](https://second-121.samq2106.chatgpt.site/check), 
 
 [Retry at the same fare](https://second-121.samq2106.chatgpt.site/check?rule=flat) gets all four examples right. When the original order succeeds and the fare stays at €180, this rule buys twice. The full check catches the **€360 duplicate**. The repaired rule finds the original €180 ticket.
 
+**A lower total can still be wrong.** [Retry at 15% off](https://second-121.samq2106.chatgpt.site/check?rule=deal) buys €180 + €150 for one request. [Share one limit](https://second-121.samq2106.chatgpt.site/check?rule=pooled) drops a separately approved €183 ticket after a €200 purchase. Select **Check first** to see one €180 ticket in the first case and two valid tickets totaling €383 in the second. The €200 limit applies per request.
+
 Use **Node.js 22+** with no packages or API keys. At the repository root, run `cd tests/second-121`. For the [starter ZIP](https://second-121.samq2106.chatgpt.site/second121-starter.zip), open the extracted `second-121` folder instead.
 
 ```sh
 node second121-flight.cjs --demo
 ```
 
-The demo succeeds when it reproduces two example failures and a repair. To **test your checkout**, [connect your offline function](tests/second-121/README.md#2-connect-one-decision-from-your-checkout) and run this command.
+The demo succeeds when it reproduces four example failures and a repair. To **test your checkout**, [connect your offline function](tests/second-121/README.md#2-connect-one-decision-from-your-checkout) and run this command.
 
 ```sh
 node second121-flight.cjs ./my-rule.cjs
 ```
 
-**Every connected rule gets the full check.** The 76 fixed histories include the four opening examples. The checker also runs 3,168 generated histories and 673 price decisions, including 600 cent checks. Look for **Overall · PASS**. A failed decision exits 1. Inconclusive runs, including an unconnected adapter, exit 2.
+**Every connected rule gets the full check.** The 76 fixed histories include the four opening examples. The checker also runs 10,140 generated histories and 4,441 price decisions, including 600 cent checks. Look for **Overall · PASS**. A failed decision exits 1. Inconclusive runs, including an unconnected adapter, exit 2.
 
 [Save a failure and replay the fix](tests/second-121/README.md#3-keep-a-failure-and-test-the-fix) · [Add the same command to GitHub Actions](tests/second-121/github-actions-step.yml) · [Check synthetic receipts in your browser](https://second-121.samq2106.chatgpt.site/match)
 

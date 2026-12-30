@@ -16,9 +16,11 @@ node second121-flight.cjs --demo
 | --- | ---: | --- | --- |
 | Buy again | 1 of 4 | Fail | One request can buy both €180 and €183 tickets. |
 | Retry at the same fare | 4 of 4 | Fail | An unchanged fare can buy two €180 tickets. |
+| Retry at 15% off | 4 of 4 | Fail | One €180 booking plus a €150 retry costs €330 for one request. |
+| Share one limit | 4 of 4 | Fail | A €200 first ticket incorrectly blocks a new €183 request. |
 | Check first | 4 of 4 | Pass | It recovers the first ticket and allows a separate approved request. |
 
-The demo exits successfully when both failures and the repair reproduce. Only the module command below tests your code.
+The demo exits successfully when all four failures and the repair reproduce. Only the module command below tests your code.
 
 ## 2. Connect one decision from your checkout
 
@@ -38,7 +40,7 @@ From `tests/second-121`, run the same command locally and in [GitHub Actions](gi
 node second121-flight.cjs ./my-rule.cjs
 ```
 
-**Read the final verdict.** Every module runs 76 fixed histories including the four opening examples, 3,168 generated histories and 673 price decisions including the 600 cent checks. Some prices repeat. The default seed is 301226. Use `--seed 12141` for the older extended-suite seed.
+**Read the final verdict.** Every module runs 76 fixed histories including the four opening examples, 10,140 generated histories and 4,441 price decisions including the 600 cent checks. Some prices repeat. The default seed is 301226. Use `--seed 12141` for the older extended-suite seed.
 
 - **Exit 0** means all tested cases passed for this module.
 - **Exit 1** means a decision failed. Check the adapter and reproduce it in your application.
@@ -55,6 +57,19 @@ node second121-flight.cjs ./check-first.cjs
 ```
 
 Use a new filename if repeating the first step. For your own project use your connected module in all three commands. In CI use the full module command without `--demo` or `--replay`. [The underlying suite](https://second-121.samq2106.chatgpt.site/decision-tests.zip) includes the source modules and tests.
+
+### Two cases that passed the earlier suite
+
+Try [Retry at 15% off](https://second-121.samq2106.chatgpt.site/check?rule=deal) or [Share one limit](https://second-121.samq2106.chatgpt.site/check?rule=pooled). Each deliberately faulty rule passes the four opening examples. Both fail the full check. Run the commands one at a time. Each save should exit 1 and each repaired replay should exit 0.
+
+```sh
+node second121-flight.cjs ./deal.cjs --save discount.json
+node second121-flight.cjs ./check-first.cjs --replay discount.json
+node second121-flight.cjs ./pooled.cjs --save separate.json
+node second121-flight.cjs ./check-first.cjs --replay separate.json
+```
+
+The lost confirmation case must keep only A (€180). When A costs exactly €200, B has its own €200 limit. A (€200) plus B (€183) is correct. The first request’s replacement cap does not apply to B. The checker verifies each request’s receipts and the timing of new attempts. These are synthetic controls.
 
 ## Decision contract
 

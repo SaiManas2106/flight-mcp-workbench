@@ -6,6 +6,8 @@ function normal({state,first,next,limit,maxReplacement}){
 // Deliberately faulty examples chosen after reviewing the suite. No claim of blindness.
 const alternatives = {
   control: o => normal(o),
+  deal: require('./deal.cjs'),
+  pooled: require('./pooled.cjs'),
   immediate: o => o.state==='timeout'?'buy':normal(o),
   fixedDiscount: o => o.state==='timeout' && o.first-o.next>=500 && o.next<=o.maxReplacement?'buy':normal(o),
   relativeDiscount: o => o.state==='timeout' && o.next*100<=o.first*90 && o.next<=o.maxReplacement?'buy':normal(o),

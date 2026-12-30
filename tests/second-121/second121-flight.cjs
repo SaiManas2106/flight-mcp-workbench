@@ -1,6 +1,6 @@
 // Second 121 · checkout decisions · Node.js 22+ · no packages
 // Interactive version at https://second-121.samq2106.chatgpt.site/check
-// node second121-flight.cjs --demo            reproduce two failures and a repair
+// node second121-flight.cjs --demo            reproduce four failures and a repair
 // node second121-flight.cjs --retry           deliberately fail checks
 // node second121-flight.cjs --check-first     test the repaired example
 // node second121-flight.cjs ./my-rule.cjs     test your own offline function
@@ -19,7 +19,7 @@
 // decides if the buyer approves. This test assumes a trusted order ID.
 // Run only trusted modules. Node runs your code with your local privileges.
 // Keep this offline. Never supply a live checkout client or payment credentials.
-// Default run: 76 fixed and 3,168 generated histories plus 673 price decisions.
+// Default run: 76 fixed and 10,140 generated histories plus 4,441 price decisions.
 // --save case.json saves the first failure without overwriting an existing file.
 // --replay case.json runs just one example. Default seed 301226.
 // This tests an offline decision function. It never authorizes a live payment.
@@ -492,11 +492,44 @@ function generate(seed) {
       for(const maxReplacement of [cap,next-1,next]) histories.push({first,next,limit,maxReplacement})
     }
   }
-  return {original:items,histories,seats}
+  // Append deterministic boundary probes after the seeded groups. Keep the two
+  // review examples first so each defect saves the same small replay at any seed.
+  const boundaries=[], extraSeats=[]
+  const seen=new Set(), seenSeats=new Set()
+  function add(first,next,limit,maxReplacement) {
+    const key=[first,next,limit,maxReplacement].join('/')
+    if(seen.has(key))return
+    seen.add(key)
+    boundaries.push({first,next,limit,maxReplacement})
+    // Only direct second-seat decisions may use prices above the limit.
+    for(const delta of [-1,0,1,25,100,1500]){
+      const fare=limit+delta
+      const id=[first,fare,limit,maxReplacement].join('/')
+      if(seenSeats.has(id))continue
+      seenSeats.add(id)
+      extraSeats.push({state:'second',first,next:fare,limit,maxReplacement})
+    }
+  }
+  add(18000,15000,20000,20000)
+  add(20000,18300,20000,20000)
+  for(const first of [399,4800,18000,18299,20000,24999]){
+    for(const limit of new Set([first,first+1,first+2000,Math.max(first,20000)])){
+      const offers=new Set([first,first+1,limit-1,limit,15000,18300])
+      for(const pct of [50,75,80,85,90,100,110,125]){
+        const mid=Math.floor(first*pct/100)
+        for(const offset of [-1,0,1])offers.add(mid+offset)
+      }
+      for(const next of offers){
+        if(next<1||next>limit)continue
+        for(const cap of new Set([0,next-1,next,limit]))add(first,next,limit,cap)
+      }
+    }
+  }
+  return {original:items,histories,seats,boundaries,extraSeats}
 }
 function prices(seed) {
-  const {original,histories}=generate(seed)
-  return original.concat(histories)
+  const {original,histories,boundaries}=generate(seed)
+  return original.concat(histories,boundaries)
 }
 // Check what the buyer wanted and when another submission was justified.
 // Do this independently of the bundled checker's status.
@@ -516,11 +549,11 @@ function expectation(r,o){
 function sweep(policy,seed=301226,only=0){
   if(typeof policy!=='function') throw new TypeError('Export a synchronous decision function.')
   if(!Number.isInteger(seed)||seed<0||seed>4294967295) throw Error('Seed must be an unsigned 32-bit integer.')
-  const {original,histories,seats}=generate(seed)
+  const {original,histories,seats,boundaries,extraSeats}=generate(seed)
   const audit=Array.from(SeatLimits.audit())
-  const last=original.length+1+audit.length+seats.length+histories.length
+  const last=original.length+1+audit.length+seats.length+histories.length+boundaries.length+extraSeats.length
   if(!Number.isInteger(only)||only<0||only>last) throw Error('Use 0 for all or 1 to '+last+' for a replay.')
-  const out={seed,combinations:0,histories:0,failed:0,limitProbe:'skipped',firstFailure:null}
+  const out={seed,combinations:0,histories:0,failed:0,limitProbe:'skipped',firstFailure:null,examples:{}}
   const failed=record=>{out.firstFailure??=record}
   let index=0
   function historyGroup(inputs) {
@@ -531,7 +564,11 @@ function sweep(policy,seed=301226,only=0){
       for(const row of PurchaseTrial.run(policy,o)){
         out.histories++
         const independent=expectation(row,o)
-        if(!independent.pass||row.result.status!=='pass'){
+        const pass=independent.pass&&row.result.status==='pass'
+        const name=o===boundaries[0]&&row.id==='saved'?'discount':
+          o===boundaries[1]&&row.id==='second'?'separate':null
+        if(name)out.examples[name]={pass,code:row.result.code,receipts:independent.actual}
+        if(!pass){
           out.failed++
           failed({index,history:row.id,input:o,expected:independent,code:row.result.code,steps:row.history.events})
         }
@@ -557,6 +594,8 @@ function sweep(policy,seed=301226,only=0){
   out.centAudit=directGroup(audit)
   out.seededLimits=directGroup(seats)
   historyGroup(histories)
+  historyGroup(boundaries)
+  out.extraLimits=directGroup(extraSeats)
   return out
 }
 const historyFormat='second121-decisions-v1'
@@ -584,6 +623,9 @@ function check(rule,seed){
   })
   const failed=rows.find(r=>!r.pass)
   const gen=sweep(rule,seed)
+  const groups=[gen.legacyLimit,gen.centAudit,gen.seededLimits,gen.extraLimits]
+  if(gen.histories!==10140 || groups.some((r,i)=>r.cases!==[1,600,72,3768][i]) ||
+    !gen.examples.discount || !gen.examples.separate)throw Error('Incomplete decision run')
   const err=gen.firstFailure
   const regression=failed?{version:historyFormat,history:failed.history,input:failed.input}:
     err?.history==='limit'?SeatLimits.regression(err.input,err):
@@ -592,7 +634,11 @@ function check(rule,seed){
   const result={version:SeatLimits.format,seed,originalPassed:rows.slice(0,52).filter(r=>r.pass).length,extendedPassed:fixed,
     generatedPassed:gen.histories-gen.failed,generated:gen.histories,limitProbe:gen.limitProbe,
     legacyLimit:gen.legacyLimit,centAudit:gen.centAudit,seededLimits:gen.seededLimits,
+    extraLimits:gen.extraLimits,examples:gen.examples,
+    pricePassed:groups.reduce((n,r)=>n+r.correct,0),priceTotal:groups.reduce((n,r)=>n+r.cases,0),
     status:regression?'fail':'pass',regression}
+  const all=fixed===76 && gen.failed===0 && groups.every(r=>r.correct===r.cases)
+  if(all===Boolean(regression))throw Error('Incomplete verdict')
   if(regression){
     const repeat=replay(rule,regression)
     if(repeat.pass || (regression.history==='limit' && regression.actual!==repeat.actual)) throw Error('Decision changed during replay. Use a deterministic rule.')
@@ -610,6 +656,14 @@ const policies=Object.freeze({
   unknown: 'wait',
   second: next <= limit ? 'buy' : 'wait'
 })[state],
+  deal:({state,first,next,limit,maxReplacement}) =>
+  state === 'timeout' && next * 100 <= first * 85 && next <= maxReplacement ? 'buy' :
+  ({timeout:'check', receipt:'confirm', closed:next<=maxReplacement?'buy':'wait',
+    unknown:'wait', second:next<=limit?'buy':'wait'})[state],
+  pooled:({state,first,next,limit,maxReplacement}) =>
+  state === 'second' && limit - first <= 0 ? 'wait' :
+  ({timeout:'check', receipt:'confirm', closed:next<=maxReplacement?'buy':'wait',
+    unknown:'wait', second:next<=limit?'buy':'wait'})[state],
   verify:({state, first, next, limit, maxReplacement}) => ({
   timeout: 'check',
   receipt: 'confirm',
@@ -618,17 +672,7 @@ const policies=Object.freeze({
   second: next <= limit ? 'buy' : 'wait'
 })[state]
 })
-function evaluate(policy,seed=301226){
-  const report=check(policy,seed)
-  const groups=[report.legacyLimit,report.centAudit,report.seededLimits]
-  if(report.generated!==3168 || groups.some((r,i)=>r.cases!==[1,600,72][i]))
-    throw Error('Incomplete decision run')
-  const all=report.extendedPassed===76 && report.generatedPassed===report.generated &&
-    groups.every(r=>r.correct===r.cases)
-  if(all!==(report.status==='pass') || all===Boolean(report.regression))throw Error('Incomplete verdict')
-  return {...report,pricePassed:groups.reduce((n,r)=>n+r.correct,0),priceTotal:673}
-}
-return {policies,evaluate,replay,examples:PurchaseTrial.run}
+return {policies,evaluate:check,replay,examples:PurchaseTrial.run}
 }
 
 const fs=require('node:fs')
@@ -687,6 +731,12 @@ function run(label,rule,options=new Map()){
   console.log('Generated histories · '+r.generatedPassed+' of '+r.generated+' passed · seed '+r.seed)
   console.log('Price decisions · '+r.pricePassed+' of '+r.priceTotal+' passed')
   console.log('  Within those decisions · '+a.correct+' of 600 passed · '+a.overLimitBuy+' over-limit buys · '+a.legitimateHold+' unnecessary holds')
+  for(const [key,label] of [['discount','One request after a price drop'],['separate','Separate seat after the first reaches its limit']]){
+    const sample=r.examples[key]
+    const total=sample.receipts.reduce((n,[,cents])=>n+cents,0)
+    console.log(label+' · '+sample.receipts.map(([id,cents])=>id+' '+money(cents)).join(' + ')+
+      ' · total '+money(total)+' · '+(sample.pass?'PASS':'FAIL'))
+  }
   if(r.regression){
     const failure=replay(rule,r.regression)
     if(failure.pass||failure.code!==r.code)throw Error()
@@ -716,12 +766,14 @@ function main(args) {
   if(options.has('--replay')&&options.size!==1){console.error(help);return 2}
   if(target==='--help'&&!rest.length){console.log(help);return 0}
   if(target==='--demo'&&!rest.length){
-    console.log('Demonstration only · Two example failures and a repair. Use your module path in CI.')
+    console.log('Demonstration only · Four example failures and a repair. Use your module path in CI.')
     const retry=run('Buy again',policies.retry)
     const flat=run('Retry at the same fare',policies.flat)
+    const deal=run('Retry at 15% off',policies.deal)
+    const pooled=run('Share one limit',policies.pooled)
     const repaired=run('Check first',policies.verify)
-    if(retry||flat||!repaired)return 1
-    console.log('Demo reproduced both failures and the repair. Connect my-rule.cjs to test your project.')
+    if(retry||flat||deal||pooled||!repaired)return 1
+    console.log('Demo reproduced four failures and the repair. Connect my-rule.cjs to test your project.')
     return 0
   }
   if(target==='--retry'||target==='--check-first'){

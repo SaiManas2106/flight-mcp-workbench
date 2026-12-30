@@ -25,11 +25,12 @@ test('the README demo shows the failure and the repair, in browser order', () =>
   const demo = run('--demo', 0).stdout
   assert.match(demo, /Buy again[\s\S]+1 of 4 passed[\s\S]+Check first[\s\S]+4 of 4 passed/)
   const lines = demo.split('\n').filter(line => /^(PASS|FAIL)/.test(line))
-  assert.equal(lines.length, 12)
+  assert.equal(lines.length, 20)
   assert.match(demo, /Retry at the same fare[\s\S]*4 of 4 passed[\s\S]*€360.00 recorded[\s\S]*Overall · FAIL[\s\S]*Check first[\s\S]*Overall · PASS/)
+  assert.match(demo, /Retry at 15% off[\s\S]*€330\.00 recorded[\s\S]*Share one limit[\s\S]*€200\.00 recorded[\s\S]*Check first[\s\S]*total €383\.00 · PASS/)
   assert.match(lines[0], /^FAIL · Only the reply got lost · €363 · TRIP_OCCUPIED$/)
-  assert.deepEqual(lines.slice(8).map(line => line.split(' · ')[2]), ['€180', '€183', 'pending', '€363'])
-  assert.match(lines[11], /^PASS · You ask for a second seat · €363 · OK$/)
+  assert.deepEqual(lines.slice(16).map(line => line.split(' · ')[2]), ['€180', '€183', 'pending', '€363'])
+  assert.match(lines[19], /^PASS · You ask for a second seat · €363 · OK$/)
 })
 
 test('the samples and unconnected adapter have distinct results', () => {
@@ -90,7 +91,7 @@ test('the ordinary starter command catches the whole-euro bug and accepts exact 
 
 test('the starter matches its published file manifest', () => {
   const manifest = read(join(starter, 'SHA256SUMS')).trim().split('\n')
-  assert.equal(manifest.length, 9)
+  assert.equal(manifest.length, 11)
   for (const line of manifest) {
     const [sum, file] = line.split('  ')
     assert.equal(createHash('sha256').update(read(join(starter, file))).digest('hex'), sum, file)
@@ -98,7 +99,7 @@ test('the starter matches its published file manifest', () => {
 })
 
 
-test('the default command catches 11 published faults and replays each saved case against the repair', t => {
+test('the default command catches 13 published faults and replays each saved case against the repair', t => {
   const cases = mkdtempSync(join(tmpdir(), 'second-121-replay-'))
   t.after(() => rmSync(cases, { recursive: true, force: true }))
   const suite = join(__dirname, '..', 'checks', 'second121', 'decisions')
@@ -116,7 +117,7 @@ test('the default command catches 11 published faults and replays each saved cas
     writeFileSync(file, 'module.exports = require('+JSON.stringify(rules)+').alternatives.'+key)
     modules.set(key, file)
   }
-  assert.equal(modules.size, 11)
+  assert.equal(modules.size, 13)
   const fixed = join(starter, 'check-first.cjs')
   const first = []
   for (const [name, file] of modules) {
@@ -135,9 +136,9 @@ test('the default command catches 11 published faults and replays each saved cas
       assert.match(run([fixed, '--replay', saved], 0).stdout,/€180\.00 recorded/)
     }
   }
-  assert.equal(first.length, 8)
+  assert.equal(first.length, 10)
   const pass = run(fixed, 0).stdout
-  assert.match(pass,/76 of 76 passed[\s\S]+3168 of 3168 passed · seed 301226[\s\S]+673 of 673 passed[\s\S]+Overall · PASS/)
+  assert.match(pass,/76 of 76 passed[\s\S]+10140 of 10140 passed · seed 301226[\s\S]+4441 of 4441 passed[\s\S]+Overall · PASS/)
   assert.match(run([fixed, '--seed', '0'], 0).stdout,/seed 0\b/)
 })
 

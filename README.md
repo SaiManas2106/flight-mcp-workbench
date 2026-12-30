@@ -2,7 +2,11 @@
 
 **Would an AI buy your ticket twice if the airline lost its reply?** Second 121 tests whether a checkout does exactly what the buyer asked for. All orders are simulated.
 
-[**Try the flight**](https://second-121.samq2106.chatgpt.site/) · [**Check a rule**](https://second-121.samq2106.chatgpt.site/check) · [Watch 60 seconds](https://second-121.samq2106.chatgpt.site/#watch)
+[**Try the €360 test**](https://second-121.samq2106.chatgpt.site/360) · [Watch 30 seconds](https://second-121.samq2106.chatgpt.site/360#film) · [Original flight](https://second-121.samq2106.chatgpt.site/) · [Full checker](https://second-121.samq2106.chatgpt.site/check)
+
+Four tests passed. All four raised the fare. Keep it at €180 and a faulty retry rule buys two tickets for one request. Check first and the buyer gets one ticket. Ask for two seats separately and the same €360 is correct.
+
+> **Do you build or test checkout software?** [Try the independent developer trial](https://second-121-field.samq2106.chatgpt.site/keep#decisions) on existing offline code, using synthetic data. A pass, a failure or a setup problem all help. Adults only. Reporting is optional. No code or logs requested. Please keep demo runs separate.
 
 I wanted to trust an AI with my money. My [original simulator, Flight MCP Workbench](docs/flight-mcp-workbench.md), passed 44 tests and still booked one trip twice. I built Second 121 to catch that mistake. The repository keeps the simulator’s name and its original Python code.
 
@@ -43,4 +47,4 @@ The checker can fail a build. It simulates order IDs, approvals and seller behav
 
 [Compare original and repaired code](https://github.com/SaiManas2106/flight-mcp-workbench/tree/04c13ab6b421e2197cf3a17e7f563b287318f982/checks/second121/evidence) · [Evidence and integrations](docs/evidence.md) · [MIT](LICENSE)
 
-**Optional feedback · 18+** · [Review two cases](https://second-121-field.samq2106.chatgpt.site/review) or [try your own rule](https://second-121-field.samq2106.chatgpt.site/developer). No code or logs requested.
+[Watch the 1-minute project story](https://second-121.samq2106.chatgpt.site/#watch) · [Review two decisions without a project · 18+](https://second-121-field.samq2106.chatgpt.site/review). The optional browser review measures understanding. Only the existing-project trial asks what you ran or kept.

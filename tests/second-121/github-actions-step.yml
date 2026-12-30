@@ -1,6 +1,6 @@
-# Job step for an existing GitHub Actions workflow with a checkout and Node 22+.
-# Checks four histories plus 600 decisions around the spending limit.
-# Connect your project's own offline rule in tests/second-121/my-rule.cjs first.
-- name: Verify checkout decisions
+# Add to an existing trusted job with checkout and Node.js 22+.
+# Connect your offline decision in tests/second-121/my-rule.cjs first.
+# A failing decision or a setup error must fail the step.
+- name: Verify checkout decisions with Second 121
   working-directory: tests/second-121
   run: node second121-flight.cjs ./my-rule.cjs

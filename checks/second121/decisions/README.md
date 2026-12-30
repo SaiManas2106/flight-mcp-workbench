@@ -60,7 +60,7 @@ The suite runs **76 fixed histories** including the original 52. It also runs **
 
 For the 600 fixed decisions, [rounded.cjs](rounded.cjs) makes 100 over-limit buys and 194 unnecessary holds. [fixed.cjs](fixed.cjs) gets all 600 right. These controls are deliberately constructed.
 
-The default seed is 12141. Use the same seed and index to replay an entire price combination. The first command below runs the regression tests. The last demonstrates the old over-limit case.
+The default seed is 301226. For an older run that used the previous default, supply 12141 explicitly. Use the same seed and index to replay an entire price combination. The first command below runs the regression tests. The last demonstrates the old over-limit case.
 
 ```sh
 node --test check.test.cjs sweep.test.cjs limits.test.cjs same-receipt.test.cjs

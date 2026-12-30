@@ -4,19 +4,32 @@ permissions:
   contents: read
 jobs:
   starter:
-    name: Checkout starter and receipt examples
+    name: Full checkout decision check and 11 regression rules
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Verify the full starter and the reference rule
+        working-directory: tests/second-121
+        run: |
+          sha256sum --check SHA256SUMS
+          node second121-flight.cjs ./check-first.cjs
+      - name: Catch the same-fare duplicate and replay the repair
+        working-directory: tests/second-121
+        run: |
+          status=0
+          node second121-flight.cjs ./same-fare.cjs --save case.json || status=$?
+          test "$status" -eq 1
+          node second121-flight.cjs ./check-first.cjs --replay case.json
       - name: Run the README demo
         run: |
           cd tests/second-121
           node second121-flight.cjs --demo
       - run: node --test ticket-pair.test.cjs
-      - run: node --test tests/second-121.test.cjs
+      - name: Reject all 11 faulty policies and verify saved failures
+        run: node --test tests/second-121.test.cjs
   limits:
     name: Exact-cent spending limits
     runs-on: ubuntu-latest

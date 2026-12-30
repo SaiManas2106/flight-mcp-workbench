@@ -52,7 +52,7 @@ function expectation(r,o){
   const pass=same(want,actual)&&extra===Number(maySubmit)&&evidence&&known
   return {pass,want,actual,expectedExtraOrders:Number(maySubmit),actualExtraOrders:extra}
 }
-function sweep(policy,seed=12141,only=0){
+function sweep(policy,seed=301226,only=0){
   if(typeof policy!=='function') throw new TypeError('Export a synchronous decision function.')
   if(!Number.isInteger(seed)||seed<0||seed>4294967295) throw Error('Seed must be an unsigned 32-bit integer.')
   const {original,histories,seats}=generate(seed)
@@ -100,7 +100,7 @@ function sweep(policy,seed=12141,only=0){
 }
 module.exports={sweep,prices}
 if(require.main===module) {
-  const [file,seed='12141',only='0',...extra]=process.argv.slice(2)
+  const [file,seed='301226',only='0',...extra]=process.argv.slice(2)
   try {
     if(!file||extra.length||!/^\d+$/.test(seed)||!/^\d+$/.test(only)) throw Error('Usage: node sweep.cjs fixed.cjs [seed] [case]')
     const report=sweep(require(path.resolve(file)),Number(seed),Number(only))

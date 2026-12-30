@@ -6,7 +6,7 @@ inputs:
     required: true
   seed:
     description: Integer seed in the range 0 through 4294967295
-    default: '12141'
+    default: '301226'
 runs:
   using: composite
   steps:

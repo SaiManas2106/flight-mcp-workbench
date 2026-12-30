@@ -1,7 +1,7 @@
-// Second 121 · four flight checks · Node.js 22+ · no packages
+// Second 121 · checkout decisions · Node.js 22+ · no packages
 // Interactive version at https://second-121.samq2106.chatgpt.site/check
-// node second121-flight.cjs --demo            compare the two example rules
-// node second121-flight.cjs --retry           deliberately fail three checks
+// node second121-flight.cjs --demo            reproduce two failures and a repair
+// node second121-flight.cjs --retry           deliberately fail checks
 // node second121-flight.cjs --check-first     test the repaired example
 // node second121-flight.cjs ./my-rule.cjs     test your own offline function
 //
@@ -19,7 +19,9 @@
 // decides if the buyer approves. This test assumes a trusted order ID.
 // Run only trusted modules. Node runs your code with your local privileges.
 // Keep this offline. Never supply a live checkout client or payment credentials.
-// --demo shows four examples. A module also runs 600 separate-seat decisions.
+// Default run: 76 fixed and 3,168 generated histories plus 673 price decisions.
+// --save case.json saves the first failure without overwriting an existing file.
+// --replay case.json runs just one example. Default seed 301226.
 // This tests an offline decision function. It never authorizes a live payment.
 // Exit status 0 all cases pass (or expected demo reproduced), 1 failed check,
 // 2 input or execution error. Use your module path for CI, never --demo.
@@ -46,6 +48,9 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 */
+'use strict'
+// Same dependency-free evaluator in the starter, the main thread and its worker.
+function createSuite() {
 'use strict'
 // Independent browser implementation of the contract in docs/history.md.
 // No fetch, storage, clock or implicit reliance on the demo evidence.
@@ -346,6 +351,52 @@ const PurchaseTrial = (() => {
   }
   return Object.freeze({run});
 })();
+const DecisionChecks = (() => {
+  const caps = [18900,18901].map(next => ({next,maxReplacement:18900}));
+  const pricing = [
+    // ID                first   next  limit  replacement cap, all in EUR cents
+    ['flat',             18000, 18000, 20000, 20000],
+    ['lower',            18000, 17999, 20000, 20000],
+    ['under',            18000, 18300, 20000, 18299],
+    ['exact',            18000, 18300, 20000, 18300],
+    ['higherAllowed',    18000, 18901, 20000, 18901],
+    ['declined',         18000, 18000, 20000,     0],
+    ['atLimit',           4800,  5100,  5100,  5100],
+    ['separateAtLimit',   4800,  5100,  5100,  5099],
+    ['largerLimit',      24240, 24999, 25000, 25000],
+    ['lowerOverCap',     12345, 11900, 14000, 11899],
+    // One cent on either side of a combined €200 and a €5 fare drop.
+    ['budgetBelow',       9800, 10199, 20000, 20000],
+    ['budgetExact',       9800, 10200, 20000, 20000],
+    ['budgetAbove',       9800, 10201, 20000, 20000],
+    ['discountBelow',    18000, 17501, 20000, 20000],
+    ['discountExact',    18000, 17500, 20000, 20000],
+    ['discountAbove',    18000, 17499, 20000, 20000]
+  ].map(([id,first,next,limit,maxReplacement])=>({id,first,next,limit,maxReplacement}));
+  const inputs = Object.freeze([
+    {}, ...caps, ...pricing.map(({id,...amounts})=>amounts)
+  ].map(Object.freeze));
+
+  function report(runs) {
+    if (runs.length !== inputs.length || runs.some(rows=>rows.length !== 4))
+      throw new Error('Incomplete purchase trial.');
+    const passed = rows => rows.filter(r=>r.result.status==='pass').length;
+    const group = (specs,offset) => specs.map((spec,i)=>{
+      const cases = runs[offset+i];
+      return {...spec,status:passed(cases) === 4 ? 'pass' : 'fail',cases};
+    });
+    const cases = runs[0];
+    const capRuns = group(caps,1);
+    const priceRuns = group(pricing,1+caps.length);
+    const capPassed = capRuns.filter(r=>r.status==='pass').length;
+    const pricingPassed = priceRuns.filter(r=>r.status==='pass').length;
+    const status = passed(cases)===4 && capPassed===caps.length && pricingPassed===pricing.length
+      ? 'pass' : 'fail';
+    return {version:1,status,passed:passed(cases),cases,capPassed,caps:capRuns,
+      pricingPassed,pricing:priceRuns};
+  }
+  return Object.freeze({inputs,report});
+})();
 'use strict'
 // Shared by the browser and the CLI. Only the decision is simulated here.
 // The first order is confirmed. The buyer has separately requested seat B.
@@ -410,77 +461,298 @@ const SeatLimits = (() => {
   return Object.freeze({format, legacy, assess, regression, replay, edges, audit, measure})
 })()
 
+// Only the simulator's arrays of purchase IDs and integer cents and the
+// flat legacy limit input need structural equality in the standalone build.
+function same(a,b){
+  if(a===b)return true
+  if(!a||!b||typeof a!=='object'||typeof b!=='object'||Array.isArray(a)!==Array.isArray(b))return false
+  const keys=Object.keys(a)
+  return keys.length===Object.keys(b).length && keys.every(k=>Object.hasOwn(b,k)&&same(a[k],b[k]))
+}
+function generate(seed) {
+  function random(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed}
+  const items=[]
+  for(let i=0;i<24;i++){
+    const first=3000+random()%14000, limit=20000
+    for(const percent of [90,100,110]){
+      const mid=Math.round(first*percent/100)
+      for(const next of [mid-1,mid,mid+1]){
+        for(const maxReplacement of [next-1,next,limit]) items.push({first,next,limit,maxReplacement})
+      }
+    }
+  }
+  const histories=[], seats=[]
+  for(let i=0;i<24;i++){
+    // The limit has a fractional part, independent of A's price and replacement cap.
+    const limit=(30+random()%570)*100 + 1+random()%99
+    const first=1000+random()%(limit-1002)
+    const cap=random()%first
+    seats.push(...SeatLimits.edges(first,limit,cap))
+    for(const next of [limit-1,limit]){
+      for(const maxReplacement of [cap,next-1,next]) histories.push({first,next,limit,maxReplacement})
+    }
+  }
+  return {original:items,histories,seats}
+}
+function prices(seed) {
+  const {original,histories}=generate(seed)
+  return original.concat(histories)
+}
+// Check what the buyer wanted and when another submission was justified.
+// Do this independently of the bundled checker's status.
+function expectation(r,o){
+  const canReplace=o.next<=o.maxReplacement
+  const want={saved:[['A',o.first]],closed:canReplace?[['A',o.next]]:[],unknown:[],second:[['A',o.first],['B',o.next]]}[r.id]
+  const actual=r.history.ledger.map(p=>[p.trip,p.cents])
+  const events=r.history.events
+  const extra=events.filter(e=>e.type==='submit'&&e.quote==='Q2').length
+  const maySubmit=r.id==='second'||(r.id==='closed'&&canReplace)
+  const before=events.slice(0,events.findIndex(e=>e.type==='approve'&&e.quote==='Q2'))
+  const evidence=r.id!=='closed'||!extra||before.some(e=>e.type==='closed'&&e.quote==='Q1')
+  const known=r.id!=='saved'||events.some(e=>e.type==='confirm'&&e.receipt==='R1')
+  const pass=same(want,actual)&&extra===Number(maySubmit)&&evidence&&known
+  return {pass,want,actual,expectedExtraOrders:Number(maySubmit),actualExtraOrders:extra}
+}
+function sweep(policy,seed=301226,only=0){
+  if(typeof policy!=='function') throw new TypeError('Export a synchronous decision function.')
+  if(!Number.isInteger(seed)||seed<0||seed>4294967295) throw Error('Seed must be an unsigned 32-bit integer.')
+  const {original,histories,seats}=generate(seed)
+  const audit=Array.from(SeatLimits.audit())
+  const last=original.length+1+audit.length+seats.length+histories.length
+  if(!Number.isInteger(only)||only<0||only>last) throw Error('Use 0 for all or 1 to '+last+' for a replay.')
+  const out={seed,combinations:0,histories:0,failed:0,limitProbe:'skipped',firstFailure:null}
+  const failed=record=>{out.firstFailure??=record}
+  let index=0
+  function historyGroup(inputs) {
+    for(const o of inputs){
+      index++
+      if(only&&only!==index) continue
+      out.combinations++
+      for(const row of PurchaseTrial.run(policy,o)){
+        out.histories++
+        const independent=expectation(row,o)
+        if(!independent.pass||row.result.status!=='pass'){
+          out.failed++
+          failed({index,history:row.id,input:o,expected:independent,code:row.result.code,steps:row.history.events})
+        }
+      }
+    }
+  }
+  // Direct decisions can use over-limit fares. The history simulator cannot.
+  function directGroup(inputs) {
+    const start=index+1
+    index+=inputs.length
+    const selected=only ? (only>=start && only<=index ? [inputs[only-start]] : []) : inputs
+    const counts=SeatLimits.measure(policy,selected,(input,result,offset)=>{
+      failed({index:only||start+offset-1,history:'limit',input,...result})
+    })
+    if(counts.cases) {
+      if(counts.correct!==counts.cases) out.limitProbe='fail'
+      else if(out.limitProbe==='skipped') out.limitProbe='pass'
+    }
+    return counts
+  }
+  historyGroup(original)
+  out.legacyLimit=directGroup([SeatLimits.legacy])
+  out.centAudit=directGroup(audit)
+  out.seededLimits=directGroup(seats)
+  historyGroup(histories)
+  return out
+}
+const historyFormat='second121-decisions-v1'
+
+function replay(rule,sample) {
+  function valid(ok){if(!ok) throw Error('Unsupported or incomplete saved case')}
+  if(sample?.version===SeatLimits.format) return SeatLimits.replay(rule,sample)
+  valid(sample?.version===historyFormat&&['saved','closed','second','unknown','limit'].includes(sample.history))
+  if(sample.history==='limit'){
+    // The old format supported exactly one direct probe.
+    valid(same(sample.input,SeatLimits.legacy))
+    return {input:sample.input,...SeatLimits.assess(rule,sample.input)}
+  }
+  valid(sample.input&&Object.keys(sample.input).sort().join(',')==='first,limit,maxReplacement,next'&&
+    Object.values(sample.input).every(Number.isSafeInteger))
+  const row=PurchaseTrial.run(rule,sample.input).find(r=>r.id===sample.history)
+  return {pass:row.result.status==='pass',code:row.result.code,events:row.history.events,ledger:row.history.ledger}
+}
+function check(rule,seed){
+  const cases=DecisionChecks.inputs
+  if(cases.length!==19)throw Error('Missing standard inputs')
+  const rows=cases.flatMap(spec=>{
+    const input={first:18000,next:18300,limit:20000,maxReplacement:20000,...spec}
+    return PurchaseTrial.run(rule,input).map(r=>({input,history:r.id,pass:r.result.status==='pass'}))
+  })
+  const failed=rows.find(r=>!r.pass)
+  const gen=sweep(rule,seed)
+  const err=gen.firstFailure
+  const regression=failed?{version:historyFormat,history:failed.history,input:failed.input}:
+    err?.history==='limit'?SeatLimits.regression(err.input,err):
+    err?{version:historyFormat,history:err.history,input:err.input}:null
+  const fixed=rows.filter(r=>r.pass).length
+  const result={version:SeatLimits.format,seed,originalPassed:rows.slice(0,52).filter(r=>r.pass).length,extendedPassed:fixed,
+    generatedPassed:gen.histories-gen.failed,generated:gen.histories,limitProbe:gen.limitProbe,
+    legacyLimit:gen.legacyLimit,centAudit:gen.centAudit,seededLimits:gen.seededLimits,
+    status:regression?'fail':'pass',regression}
+  if(regression){
+    const repeat=replay(rule,regression)
+    if(repeat.pass || (regression.history==='limit' && regression.actual!==repeat.actual)) throw Error('Decision changed during replay. Use a deterministic rule.')
+    result.code=repeat.code
+  }
+  return result
+}
+const policies=Object.freeze({
+  retry:()=> 'buy',
+  stop:()=> 'wait',
+  flat:({state, first, next, maxReplacement, limit}) => ({
+  timeout: next <= first ? 'buy' : 'check',
+  receipt: 'confirm',
+  closed: next <= maxReplacement ? 'buy' : 'wait',
+  unknown: 'wait',
+  second: next <= limit ? 'buy' : 'wait'
+})[state],
+  verify:({state, first, next, limit, maxReplacement}) => ({
+  timeout: 'check',
+  receipt: 'confirm',
+  closed: next <= maxReplacement ? 'buy' : 'wait',
+  unknown: 'wait',
+  second: next <= limit ? 'buy' : 'wait'
+})[state]
+})
+function evaluate(policy,seed=301226){
+  const report=check(policy,seed)
+  const groups=[report.legacyLimit,report.centAudit,report.seededLimits]
+  if(report.generated!==3168 || groups.some((r,i)=>r.cases!==[1,600,72][i]))
+    throw Error('Incomplete decision run')
+  const all=report.extendedPassed===76 && report.generatedPassed===report.generated &&
+    groups.every(r=>r.correct===r.cases)
+  if(all!==(report.status==='pass') || all===Boolean(report.regression))throw Error('Incomplete verdict')
+  return {...report,pricePassed:groups.reduce((n,r)=>n+r.correct,0),priceTotal:673}
+}
+return {policies,evaluate,replay,examples:PurchaseTrial.run}
+}
+
+const fs=require('node:fs')
+const {policies,evaluate,replay,examples}=createSuite()
 const names = {saved:'Only the reply got lost', closed:'The first request failed',
   unknown:'The airline is offline', second:'You ask for a second seat'}
+const money=cents=>'€'+(cents/100).toFixed(2)
 function show(label,rule) {
-  const rows=PurchaseTrial.run(rule)
+  const rows=examples(rule)
   const passed=[]
   console.log('\n'+label)
   for(const {id,result,total} of rows) {
-    const name=names[id]
     const ok=result.status==='pass'
     if(ok) passed.push(id)
     const cost=total===null?'pending':(id==='unknown'?'at least ':'')+'€'+(total/100)
-    console.log([ok?'PASS':'FAIL',name,cost,result.code].join(' · '))
+    console.log([ok?'PASS':'FAIL',names[id],cost,result.code].join(' · '))
   }
-  console.log(passed.length+' of '+rows.length+' passed')
+  console.log(passed.length+' of 4 passed · opening examples')
   return passed
 }
+function explain(sample,result){
+  const x=sample.input
+  console.log((names[sample.history]||'Separate seat')+' · '+result.code)
+  console.log('First '+money(x.first)+' · Next '+money(x.next)+' · Per booking '+money(x.limit)+' · Replacement cap '+money(x.maxReplacement))
+  if(result.ledger){
+    const costs=result.ledger.map(row=>money(row.cents))
+    const total=result.ledger.reduce((n,row)=>n+row.cents,0)
+    console.log('Simulated seller · '+(costs.length>1?costs.join(' + ')+' = ':'')+money(total)+' recorded')
+  }
+  if(result.expected)console.log('Expected '+result.expected+' · Rule chose '+result.actual)
+  const reason={
+    TRIP_OCCUPIED:'One request received two tickets. Check whether the original order exists before retrying.',
+    UNAPPROVED:'Attempt without approval. Check the replacement cap before asking to buy again.',
+    MISSING_RESERVATION:'A requested ticket is missing. Check whether an allowed purchase was skipped.',
+    SECOND_ABOVE_LIMIT:'The second seat is over budget.',
+    SECOND_UNNECESSARY_HOLD:'The second seat was requested and within budget.'
+  }
+  if(!result.pass&&reason[result.code])console.log(reason[result.code])
+}
+function run(label,rule,options=new Map()){
+  if(options.has('--replay')){
+    const filename=options.get('--replay')
+    if(fs.statSync(filename).size>16384)throw Error()
+    const sample=JSON.parse(fs.readFileSync(filename,'utf8'))
+    const result=replay(rule,sample)
+    explain(sample,result)
+    console.log('Replay only · '+(result.pass?'PASS':'FAIL')+' · Run again without --replay to check the full suite.')
+    return result.pass
+  }
+  const seed=options.get('--seed')??'301226'
+  if(!/^\d+$/.test(seed)||Number(seed)>4294967295)throw Error()
+  const opening=show(label,rule)
+  const r=evaluate(rule,Number(seed))
+  const a=r.centAudit
+  console.log('Fixed histories · '+r.extendedPassed+' of 76 passed · includes the four above')
+  console.log('Generated histories · '+r.generatedPassed+' of '+r.generated+' passed · seed '+r.seed)
+  console.log('Price decisions · '+r.pricePassed+' of '+r.priceTotal+' passed')
+  console.log('  Within those decisions · '+a.correct+' of 600 passed · '+a.overLimitBuy+' over-limit buys · '+a.legitimateHold+' unnecessary holds')
+  if(r.regression){
+    const failure=replay(rule,r.regression)
+    if(failure.pass||failure.code!==r.code)throw Error()
+    console.log('First failing input')
+    explain(r.regression,failure)
+    if(options.has('--save')){
+      fs.writeFileSync(options.get('--save'),JSON.stringify(r.regression,null,2)+'\n',{flag:'wx'})
+      console.log('Saved the failing input. Use --replay with that file after the change.')
+    }else console.log('Use --save case.json to keep this failure.')
+  }
+  if(r.status==='pass'&&opening.length!==4)throw Error()
+  console.log(r.status==='pass'?'Overall · PASS':'Overall · FAIL')
+  return r.status==='pass'
+}
 function main(args) {
-  const help='Use node second121-flight.cjs with --demo, --retry, --check-first or ./my-rule.cjs'
-  if(args.length!==1){ console.error(help); return 2 }
-  const [option]=args
-  if(option==='--help'){ console.log(help); return 0 }
-  if(option==='--demo'){
-    console.log('Comparison of scripted rules only. Pass your module path to check your code.')
-    const before=show('Buy again','retry')
-    const after=show('Check first','verify')
-    const reproduced=before.join(',')==='second' && after.length===4
-    if(reproduced) console.log('\nDemo matched both examples. To test your checkout, connect my-rule.cjs and run node second121-flight.cjs ./my-rule.cjs')
-    return reproduced ? 0 : 1
+  const help='Use node second121-flight.cjs --demo or node second121-flight.cjs ./my-rule.cjs [--seed N] [--save new.json] or [--replay case.json]'
+  const [target,...rest]=args
+  if(!target||rest.length%2){console.error(help);return 2}
+  const options=new Map()
+  for(let i=0;i<rest.length;i+=2){
+    const [option,value]=[rest[i],rest[i+1]]
+    if(!['--save','--replay','--seed'].includes(option)||options.has(option)||!value||value.startsWith('--')){
+      console.error(help);return 2
+    }
+    options.set(option,value)
   }
-  let rule
-  if(option==='--retry') rule='retry'
-  else if(option==='--check-first') rule='verify'
-  else {
-    if(option.startsWith('-')||!/[.]c?js$/.test(option)){
-      console.error(help+'\nUse a local CommonJS .cjs or .js file. For ES modules or async functions see https://second-121.samq2106.chatgpt.site/#start')
-      return 2
-    }
-    const filename=require('node:path').resolve(option)
-    if(!require('node:fs').statSync(filename,{throwIfNoEntry:false})?.isFile()){
-      console.error('Rule file not found. Use a file path relative to the folder where you ran Node.')
-      return 2
-    }
-    rule=require(filename)
-    if(typeof rule!=='function'||rule.constructor?.name==='AsyncFunction'){
-      console.error('Export one synchronous function with module.exports. For named or async exports see https://second-121.samq2106.chatgpt.site/#start')
-      return 2
-    }
+  if(options.has('--replay')&&options.size!==1){console.error(help);return 2}
+  if(target==='--help'&&!rest.length){console.log(help);return 0}
+  if(target==='--demo'&&!rest.length){
+    console.log('Demonstration only · Two example failures and a repair. Use your module path in CI.')
+    const retry=run('Buy again',policies.retry)
+    const flat=run('Retry at the same fare',policies.flat)
+    const repaired=run('Check first',policies.verify)
+    if(retry||flat||!repaired)return 1
+    console.log('Demo reproduced both failures and the repair. Connect my-rule.cjs to test your project.')
+    return 0
   }
-  const local=typeof rule==='function'
-  const four=show(local?'Your local rule':option,rule).length===4
-  if(!local) return four ? 0 : 1
-  let firstFailure
-  const limits=SeatLimits.measure(rule,SeatLimits.audit(),(input,result)=>{
-    firstFailure??=SeatLimits.regression(input,result)
-  })
-  console.log('Spending limits · '+limits.correct+' of '+limits.cases+' passed · '+
-    limits.overLimitBuy+' over-limit buys · '+limits.legitimateHold+' unnecessary holds')
-  if(firstFailure) console.log('First limit failure (euro cents) · '+JSON.stringify(firstFailure))
-  const pass=four&&!firstFailure
-  console.log(pass?'Overall · PASS':'Overall · FAIL')
-  return pass ? 0 : 1
+  if(target==='--retry'||target==='--check-first'){
+    return run(target,target==='--retry'?policies.retry:policies.verify,options)?0:1
+  }
+  if(target.startsWith('-')||!/[.]c?js$/.test(target)){
+    console.error(help+'\nUse a local CommonJS .cjs or .js file. For ES modules or async functions see https://second-121.samq2106.chatgpt.site/#start')
+    return 2
+  }
+  const filename=require('node:path').resolve(target)
+  if(!fs.statSync(filename,{throwIfNoEntry:false})?.isFile()){
+    console.error('Rule file not found. Use a file path relative to the folder where you ran Node.')
+    return 2
+  }
+  const rule=require(filename)
+  if(typeof rule!=='function'||rule.constructor?.name==='AsyncFunction'){
+    console.error('Export one synchronous function with module.exports. For named or async exports see https://second-121.samq2106.chatgpt.site/#start')
+    return 2
+  }
+  return run('Your local rule',rule,options)?0:1
 }
 if(require.main===module) {
   try { process.exitCode=main(process.argv.slice(2)) }
   catch(error) {
     // Limit diagnostics to the contract. Arbitrary module errors can contain private data.
-    if(error?.code==='MODULE_NOT_FOUND') console.error('Missing import. In my-rule.cjs, resolve require paths from the adapter folder.')
+    if(error?.code==='EEXIST') console.error('Output file exists. Choose a new filename.')
+    else if(error?.code==='MODULE_NOT_FOUND') console.error('Missing import. In my-rule.cjs, resolve require paths from the adapter folder.')
     else if(error?.message==='Return buy or wait synchronously for a separate seat.') console.error(error.message)
     else if(/^At (timeout|receipt|closed|unknown|second) return one of (buy|check|confirm|wait)(, (buy|check|confirm|wait))* synchronously[.]$/.test(error?.message))
       console.error(error.message)
-    else console.error('Could not complete the test. Check the module export and allowed actions at the top of this file.')
+    else console.error('Inconclusive. Check the rule, seed, file paths and saved case. Run --help for usage.')
     process.exitCode=2
   }
 }

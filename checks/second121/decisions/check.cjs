@@ -65,7 +65,7 @@ if(require.main===module){
       console.log(JSON.stringify(result,null,2))
       process.exitCode=result.pass?0:1
     }else{
-      const seed=options.get('--seed')??'12141'
+      const seed=options.get('--seed')??'301226'
       if(!/^\d+$/.test(seed))throw Error('Invalid seed')
       const result=check(rule,Number(seed))
       console.log(JSON.stringify(result,null,2))

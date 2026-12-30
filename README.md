@@ -28,7 +28,7 @@ node second121-flight.cjs --demo
 
 Expect **Buy again · 1 of 4** and **Check first · 4 of 4**. The demo only runs the examples.
 
-**To test your checkout**, [connect your own offline function](tests/second-121/README.md#2-connect-one-decision-from-your-checkout) and run `node second121-flight.cjs ./my-rule.cjs` from the same folder. The checker can fail a build. It cannot stop a live charge.
+**To test your checkout**, [connect your own offline function](tests/second-121/README.md#2-connect-one-decision-from-your-checkout) and run `node second121-flight.cjs ./my-rule.cjs` from the same folder. Your module also gets **600 spending limit checks**. Both groups must pass. [Try the one-cent mistake](https://second-121.samq2106.chatgpt.site/limits) or [save and replay a failure](checks/second121/decisions/). The checker can fail a build. It cannot stop a live charge.
 
 ## Check the evidence
 

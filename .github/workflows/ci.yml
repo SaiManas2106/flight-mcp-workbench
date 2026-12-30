@@ -17,6 +17,35 @@ jobs:
           node second121-flight.cjs --demo
       - run: node --test ticket-pair.test.cjs
       - run: node --test tests/second-121.test.cjs
+  limits:
+    name: Exact-cent spending limits
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check histories, limit decisions and saved failures
+        working-directory: checks/second121/decisions
+        run: |
+          sha256sum --check SHA256SUMS
+          node --test *.test.cjs
+      - name: Reject whole-euro rounding and replay the same input after repair
+        working-directory: checks/second121/decisions
+        run: |
+          expect_failure() {
+            local status=0
+            "$@" || status=$?
+            test "$status" -eq 1
+          }
+          expect_failure node check.cjs rounded.cjs --seed 301226 --save failure.json
+          expect_failure node check.cjs rounded.cjs --replay failure.json
+          node check.cjs fixed.cjs --replay failure.json
+      - name: Check the starter rule through the composite action
+        uses: ./checks/second121/decisions
+        with:
+          policy: ./tests/second-121/check-first.cjs
+          seed: '301226'
   test:
     name: Original flight simulator
     runs-on: ubuntu-latest

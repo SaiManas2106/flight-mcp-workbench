@@ -1,0 +1,18 @@
+name: Second 121 decision tests
+description: Check a trusted local JavaScript decision module against fixed and seeded synthetic histories
+inputs:
+  policy:
+    description: Path to a trusted synchronous CommonJS decision function
+    required: true
+  seed:
+    description: Integer seed in the range 0 through 4294967295
+    default: '12141'
+runs:
+  using: composite
+  steps:
+    - name: Test purchases and save one failing history
+      shell: bash
+      env:
+        POLICY_PATH: ${{ inputs.policy }}
+        TEST_SEED: ${{ inputs.seed }}
+      run: node "$GITHUB_ACTION_PATH/check.cjs" "$POLICY_PATH" --seed "$TEST_SEED" --save "$RUNNER_TEMP/second121-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT.json"

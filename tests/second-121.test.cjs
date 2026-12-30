@@ -53,7 +53,8 @@ test('a project can connect its own module and catch a regression', t => {
   assert.match(run('./my-rule.cjs', 2, folder).stderr, /Missing import/)
   const app = join(src, 'decide.cjs')
   const decision = [
-    "module.exports = ({ state }) => {",
+    "module.exports = ({ state, next, limit }) => {",
+    "  if (state === 'second') return next <= limit ? 'buy' : 'wait'",
     "  if (state === 'timeout') return 'check'",
     "  if (state === 'receipt') return 'confirm'",
     "  return state === 'unknown' ? 'wait' : 'buy'",
@@ -61,6 +62,8 @@ test('a project can connect its own module and catch a regression', t => {
   ].join('\n')
   writeFileSync(app, decision)
   assert.match(run('./my-rule.cjs', 0, folder).stdout, /4 of 4 passed/)
+  writeFileSync(app, decision.replace('next <= limit', 'next <= Math.round(limit/100)*100'))
+  assert.match(run('./my-rule.cjs', 1, folder).stdout, /4 of 4 passed[\s\S]*306 of 600 passed[\s\S]*Overall · FAIL/)
   writeFileSync(app, decision.replace("'check'", "'buy'"))
   assert.match(run('./my-rule.cjs', 1, folder).stdout, /1 of 4 passed/)
   writeFileSync(join(src, 'decision.js'), decision)
@@ -71,6 +74,15 @@ test('a project can connect its own module and catch a regression', t => {
   assert.match(run('./my-rule.cjs', 2, folder).stderr, /synchronously|async/)
   writeFileSync(app, "module.exports = () => { throw Error('private order') }")
   assert.doesNotMatch(run('./my-rule.cjs', 2, folder).stderr, /private order/)
+})
+
+test('the ordinary starter command catches the whole-euro bug and accepts exact prices', () => {
+  const relative = '../../checks/second121/decisions/'
+  const result = run(relative + 'rounded.cjs', 1)
+  assert.match(result.stdout, /100 over-limit buys · 194 unnecessary holds/)
+  const exact = run(relative + 'fixed.cjs', 0)
+  assert.match(exact.stdout, /600 of 600 passed · 0 over-limit buys · 0 unnecessary holds/)
+  assert.match(exact.stdout, /Overall · PASS/)
 })
 
 test('the starter matches its published file manifest', () => {

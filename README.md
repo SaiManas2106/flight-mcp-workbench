@@ -1,14 +1,25 @@
 # Second 121
 
-**My flight simulator passed 44 tests. Then it bought one ticket twice.**
+**Your AI reports €330 for one trip and €383 for another. Which checkout went wrong?**
 
-I wanted to trust an AI with my money. I built Second 121 to test whether a checkout does exactly what the buyer asked for. It compares each purchase request with the receipts the seller actually issued. All purchases are simulated.
+[**Try both trips**](https://second-121.samq2106.chatgpt.site/compare) · [Watch 30 seconds](https://second-121.samq2106.chatgpt.site/compare#film) · [Test your checkout rule](https://second-121.samq2106.chatgpt.site/check#node)
 
-[**See the failure and the fix**](https://second-121.samq2106.chatgpt.site/evidence) · [Try the €360 test](https://second-121.samq2106.chatgpt.site/360) · [Watch 30 seconds](https://second-121.samq2106.chatgpt.site/360#film) · [Test my code](https://second-121.samq2106.chatgpt.site/check)
+Second 121 compares what a buyer asked for with what a seller recorded. In these simulated bookings the buyer sets a **€200 limit per ticket**.
 
-The airline saved a €180 ticket but the reply got lost. After the two-minute offer expired, my own software recommended a fresh quote. Approving €183 bought a second ticket. The recovery version kept the same purchase ID across restarts and found the original €180 ticket. It still allowed two separately requested seats.
+| Buyer’s request | Airline records | Expected outcome |
+| --- | --- | --- |
+| “One seat for me.” | €180 + €150 = €330 for the same request | Find the original €180 ticket before retrying. |
+| “One for me. One for Dad.” | €200 + €183 = €383 for two separate requests | Keep both approved seats. |
 
-[Run the comparison](checks/second121/evidence/) · [Read the verified run](https://github.com/SaiManas2106/flight-mcp-workbench/actions/runs/52786733049) · [See the Orlando cancellation](https://second-121.samq2106.chatgpt.site/evidence#orlando)
+A lost confirmation can hide a completed order. A discount can trigger a duplicate. Sharing the first ticket’s limit can leave Dad without a seat. The checker catches both mistakes.
+
+[**See the automated run**](https://github.com/SaiManas2106/flight-mcp-workbench/actions/runs/52798803959) · [Inspect the test](tests/checkout-boundaries.test.cjs) · [Replay both cases](https://second-121.samq2106.chatgpt.site/compare#proof)
+
+## Why I named it Second 121
+
+I wanted to trust an AI with my money. My flight booking app passed 44 tests. Then I simulated a lost reply. At second 121 the offer had expired. The booking hadn’t. [My own code](flight_mcp/service.py#L89) suggested a fresh quote. Approving a second price for one seat bought another ticket. The recovery version kept the purchase ID across quotes and restarts and found the original booking.
+
+[See the original failure and recovery](https://second-121.samq2106.chatgpt.site/evidence) · [Run the comparison](checks/second121/evidence/)
 
 This repository keeps the name of the original simulator, [Flight MCP Workbench](docs/flight-mcp-workbench.md). Its Python package is the original. The [recovery version](checks/second121/evidence/recovery/) runs alongside it in the tests.
 
@@ -16,7 +27,7 @@ This repository keeps the name of the original simulator, [Flight MCP Workbench]
 
 ## Why €363 can be wrong or right
 
-In the flight demo, choose **Book for €183**. The airline saved the €180 ticket but its reply got lost. The offer expired after 120 seconds. At second 121, approving the €3 increase buys another full ticket. Both fares fit the €200 limit per booking.
+In the [original flight demo](https://second-121.samq2106.chatgpt.site/), choose **Book for €183**. The airline saved the €180 ticket but its reply got lost. The offer expired after 120 seconds. At second 121, approving the €3 increase buys another full ticket. Both fares fit the €200 limit per booking.
 
 | What you asked for | What the airline saved | Verdict |
 | --- | --- | --- |
@@ -25,11 +36,9 @@ In the flight demo, choose **Book for €183**. The airline saved the €180 tic
 
 In the [four opening examples](https://second-121.samq2106.chatgpt.site/check), switch from **Buy again** to **Check first**. See when to recover a ticket, wait, or buy with fresh approval.
 
-## Try the €360 test at a constant fare
+## Run it locally
 
-[Retry at the same fare](https://second-121.samq2106.chatgpt.site/check?rule=flat) gets all four examples right. When the original order succeeds and the fare stays at €180, this rule buys twice. The full check catches the **€360 duplicate**. The repaired rule finds the original €180 ticket.
-
-**A lower total can still be wrong.** [Retry at 15% off](https://second-121.samq2106.chatgpt.site/check?rule=deal) buys €180 + €150 for one request. [Share one limit](https://second-121.samq2106.chatgpt.site/check?rule=pooled) drops a separately approved €183 ticket after a €200 purchase. Select **Check first** to see one €180 ticket in the first case and two valid tickets totaling €383 in the second. The €200 limit applies per request.
+[Retry at the same fare](https://second-121.samq2106.chatgpt.site/360) gets all four examples right. When the original order succeeds and the fare stays at €180, this rule buys twice. The full check catches the **€360 duplicate**. The repaired rule finds the original €180 ticket.
 
 Use **Node.js 22+** with no packages or API keys. At the repository root, run `cd tests/second-121`. For the [starter ZIP](https://second-121.samq2106.chatgpt.site/second121-starter.zip), open the extracted `second-121` folder instead.
 
@@ -51,7 +60,7 @@ The checker can fail a build. It simulates order IDs, approvals and seller behav
 
 ## Check the evidence
 
-In an [archived Sierra Research simulation](checks/second121/study/), the agent booked the expected $290 flight to San Francisco and also cancelled a two-person reservation for Orlando. Checking just the new ticket missed the lost trip.
+In an [archived Sierra Research simulation](checks/second121/study/), the new fare and ticket count matched. A passenger detail differed. The agent also cancelled an [existing reservation for two to Orlando](https://second-121.samq2106.chatgpt.site/evidence#orlando). Checking the fare alone missed the lost trip.
 
 [Read the original and recovery records](checks/second121/evidence/records.json) · [Evidence and integrations](docs/evidence.md) · [MIT](LICENSE)
 

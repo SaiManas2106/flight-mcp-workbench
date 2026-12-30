@@ -1,8 +1,8 @@
 # Second 121 · Reproduce both findings
 
-[GitHub Actions](https://github.com/SaiManas2106/flight-mcp-workbench/actions/workflows/ci.yml) · [Downloadable records](records.json)
+[Recheck the receipts without installing anything](https://second-121.samq2106.chatgpt.site/evidence) · [Run #33](https://github.com/SaiManas2106/flight-mcp-workbench/actions/runs/52786733049) · [Downloadable records](records.json)
 
-Select a run on the default branch and read its **Summary**. The job named **Reproduce the duplicate, the recovery and the Orlando cancellation** writes both results there. A green run means the original failure was reproduced and the checks also passed on the recovery version.
+Open the linked run and read its **Summary**. The job named **Reproduce the duplicate, the recovery and the Orlando cancellation** writes both results there. A green run means the original failure was reproduced and the checks also passed on the recovery version.
 
 ## One request, two tickets
 

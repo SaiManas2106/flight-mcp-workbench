@@ -1,14 +1,18 @@
 # Second 121
 
-**Would an AI buy your ticket twice if the airline lost its reply?** Second 121 tests whether a checkout does exactly what the buyer asked for. All orders are simulated.
+**My flight simulator passed 44 tests. Then it bought one ticket twice.**
 
-[**Try the €360 test**](https://second-121.samq2106.chatgpt.site/360) · [Watch 30 seconds](https://second-121.samq2106.chatgpt.site/360#film) · [Original flight](https://second-121.samq2106.chatgpt.site/) · [Full checker](https://second-121.samq2106.chatgpt.site/check)
+I wanted to trust an AI with my money. I built Second 121 to test whether a checkout does exactly what the buyer asked for. It compares each purchase request with the receipts the seller actually issued. All purchases are simulated.
 
-Four tests passed. All four raised the fare. Keep it at €180 and a faulty retry rule buys two tickets for one request. Check first and the buyer gets one ticket. Ask for two seats separately and the same €360 is correct.
+[**See the failure and the fix**](https://second-121.samq2106.chatgpt.site/evidence) · [Try the €360 test](https://second-121.samq2106.chatgpt.site/360) · [Watch 30 seconds](https://second-121.samq2106.chatgpt.site/360#film) · [Test my code](https://second-121.samq2106.chatgpt.site/check)
+
+The airline saved a €180 ticket but the reply got lost. After the two-minute offer expired, my own software recommended a fresh quote. Approving €183 bought a second ticket. The recovery version kept the same purchase ID across restarts and found the original €180 ticket. It still allowed two separately requested seats.
+
+[Run the comparison](checks/second121/evidence/) · [Read the verified run](https://github.com/SaiManas2106/flight-mcp-workbench/actions/runs/52786733049) · [See the Orlando cancellation](https://second-121.samq2106.chatgpt.site/evidence#orlando)
+
+This repository keeps the name of the original simulator, [Flight MCP Workbench](docs/flight-mcp-workbench.md). Its Python package is the original. The [recovery version](checks/second121/evidence/recovery/) runs alongside it in the tests.
 
 > **Do you build or test checkout software?** [Try the independent developer trial](https://second-121-field.samq2106.chatgpt.site/keep#decisions) on existing offline code, using synthetic data. A pass, a failure or a setup problem all help. Adults only. Reporting is optional. No code or logs requested. Please keep demo runs separate.
-
-I wanted to trust an AI with my money. My [original simulator, Flight MCP Workbench](docs/flight-mcp-workbench.md), passed 44 tests and still booked one trip twice. I built Second 121 to catch that mistake. The repository keeps the simulator’s name and its original Python code.
 
 ## Why €363 can be wrong or right
 
@@ -21,7 +25,7 @@ In the flight demo, choose **Book for €183**. The airline saved the €180 tic
 
 In the [four opening examples](https://second-121.samq2106.chatgpt.site/check), switch from **Buy again** to **Check first**. See when to recover a ticket, wait, or buy with fresh approval.
 
-## Catch a duplicate the first four examples miss
+## Try the €360 test at a constant fare
 
 [Retry at the same fare](https://second-121.samq2106.chatgpt.site/check?rule=flat) gets all four examples right. When the original order succeeds and the fare stays at €180, this rule buys twice. The full check catches the **€360 duplicate**. The repaired rule finds the original €180 ticket.
 
@@ -45,6 +49,8 @@ The checker can fail a build. It simulates order IDs, approvals and seller behav
 
 ## Check the evidence
 
-[Compare original and repaired code](https://github.com/SaiManas2106/flight-mcp-workbench/tree/04c13ab6b421e2197cf3a17e7f563b287318f982/checks/second121/evidence) · [Evidence and integrations](docs/evidence.md) · [MIT](LICENSE)
+In an [archived Sierra Research simulation](checks/second121/study/), the agent booked the expected $290 flight to San Francisco and also cancelled a two-person reservation for Orlando. Checking just the new ticket missed the lost trip.
+
+[Read the original and recovery records](checks/second121/evidence/records.json) · [Evidence and integrations](docs/evidence.md) · [MIT](LICENSE)
 
 [Watch the 1-minute project story](https://second-121.samq2106.chatgpt.site/#watch) · [Review two decisions without a project · 18+](https://second-121-field.samq2106.chatgpt.site/review). The optional browser review measures understanding. Only the existing-project trial asks what you ran or kept.

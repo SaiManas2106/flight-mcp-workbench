@@ -1,22 +1,26 @@
 # Second 121 · Evidence and integrations
 
-[Return to the quickstart](../README.md) · [Compare rules in the browser](https://second-121.samq2106.chatgpt.site/check) · [See the GitHub workflow](../.github/workflows/ci.yml)
+[See the two cases](https://second-121.samq2106.chatgpt.site/evidence) · [Return to the quickstart](../README.md) · [Compare rules in the browser](https://second-121.samq2106.chatgpt.site/check) · [See the GitHub workflow](../.github/workflows/ci.yml)
 
 ## What changed in the flight service
 
 My original [Flight MCP Workbench](flight-mcp-workbench.md) passed [44 tests](https://github.com/SaiManas2106/flight-mcp-workbench/blob/cba73741b45c6c32582f27e2f33ad21ec05b1dd7/docs/verification.md#L6). I followed its [retry advice](https://github.com/SaiManas2106/flight-mcp-workbench/blob/cba73741b45c6c32582f27e2f33ad21ec05b1dd7/flight_mcp/service.py#L89) after a lost reply. A new approved quote produced a new ticket for an existing request.
 
-The [original service](https://github.com/SaiManas2106/flight-mcp-workbench/tree/04c13ab6b421e2197cf3a17e7f563b287318f982/checks/second121/evidence/original) recognized a retry of the same quote. The [repaired service](https://github.com/SaiManas2106/flight-mcp-workbench/tree/04c13ab6b421e2197cf3a17e7f563b287318f982/checks/second121/evidence/recovery) keeps a stable purchase ID across quotes and restarts, checks the seller’s records and waits when the outcome is uncertain. [Reproduce the comparison](https://github.com/SaiManas2106/flight-mcp-workbench/tree/04c13ab6b421e2197cf3a17e7f563b287318f982/checks/second121/evidence#run-it-yourself) with Python 3.11+.
+The [original service](../flight_mcp/service.py) recognized a retry of the same quote. The [repaired service](../checks/second121/evidence/recovery) keeps a stable purchase ID across quotes and restarts, checks the seller’s records and waits when the outcome is uncertain. [Reproduce the comparison](../checks/second121/evidence/#run-locally) with Python 3.12 and Node.js 22+.
 
 | Buyer’s intent | Seller records in the simulation |
 | --- | --- |
-| One ticket, lost reply | [Before](https://github.com/SaiManas2106/flight-mcp-workbench/tree/04c13ab6b421e2197cf3a17e7f563b287318f982/checks/second121/evidence/recovery/evidence/before.json) €180 + €183. [After](https://github.com/SaiManas2106/flight-mcp-workbench/tree/04c13ab6b421e2197cf3a17e7f563b287318f982/checks/second121/evidence/recovery/evidence/mcp.json) one €180 ticket. |
+| One ticket, lost reply | [Before](../checks/second121/evidence/recovery/evidence/before.json) €180 + €183. [After](../checks/second121/evidence/recovery/evidence/mcp.json) one €180 ticket. |
 | One ticket, order never reached the airline | One €183 replacement after permanent closure and fresh approval. |
-| Two explicit orders | [Two receipts](https://github.com/SaiManas2106/flight-mcp-workbench/tree/04c13ab6b421e2197cf3a17e7f563b287318f982/checks/second121/evidence/recovery/evidence/separate.json) for €180 + €183. This time €363 is correct. |
+| Two explicit orders | [Two receipts](../checks/second121/evidence/recovery/evidence/separate.json) for €180 + €183. This time €363 is correct. |
 
-[Change the purchase ID on retry](https://github.com/SaiManas2106/flight-mcp-workbench/tree/04c13ab6b421e2197cf3a17e7f563b287318f982/checks/second121/evidence/identity/results.json) and the bug returns. The test catches it, but the service depends on the caller preserving the original ID. [Inspect the checkout test](https://github.com/SaiManas2106/flight-mcp-workbench/tree/04c13ab6b421e2197cf3a17e7f563b287318f982/checks/second121/evidence/identity) · [Review the run](https://github.com/SaiManas2106/flight-mcp-workbench/actions/runs/52024944952)
+[Change the purchase ID on retry](../checks/second121/evidence/identity/results.json) and the bug returns. The test catches it, but the service depends on the caller preserving the original ID. [Inspect the checkout test](../checks/second121/evidence/identity) · [Review the earlier identity run](https://github.com/SaiManas2106/flight-mcp-workbench/actions/runs/52024944952)
 
 [![Order A filled twice is a duplicate. Separately approved orders A and B are correct. Both total €363.](second-121-receipts.svg)](https://second-121.samq2106.chatgpt.site/#receipts)
+
+## The new ticket matched, but a prior booking disappeared
+
+One archived simulation booked the expected $290 San Francisco flight and also cancelled an existing two-person Orlando booking. See the [two recorded actions](../checks/second121/study/tau2.json#L22) and the [test that removes the cancellation](../checks/second121/study/tau2.test.mjs). Nine of 57 sessions with a matching new fare and ticket count also cancelled a prior reservation. Those nine came from two scenarios in an initial sample of 80 sessions. [Reproduce both experiments](../checks/second121/evidence/#run-locally).
 
 ## Can four successful checkouts still hide a duplicate?
 
@@ -47,7 +51,7 @@ node --test ticket-pair.test.cjs
 - **Replacement approval.** The first booking’s replacement cap and a separate seat’s limit mean different things. [Earlier GitHub check](https://github.com/SaiManas2106/flight-mcp-workbench/actions/runs/52021111729) · [Previous seeded suite](https://github.com/SaiManas2106/flight-mcp-workbench/actions/runs/52513019161). The current extended suite adds fractional limits and varies the replacement cap separately.
 - **Django Oscar.** [Inspect the saved orders](https://second-121.samq2106.chatgpt.site/checkout-proof) after a restart. A changed ID produced a duplicate. The fix preserved the legitimate repeat order.
 - **Vendure.** [Replay a frozen checkout](https://second-121.samq2106.chatgpt.site/vendure) or [change a receipt](https://second-121.samq2106.chatgpt.site/vendure#verify). In the [recorded run](https://github.com/SaiManas2106/flight-mcp-workbench/actions/runs/52511072985), 32 carts had one simulated payment each and four correctly stayed unpaid. Both evidence readers rejected all 55 deliberately altered copies of the reference report. [Inspect the integration](https://github.com/SaiManas2106/flight-mcp-workbench/tree/cc93513abeb153b145711577dbd7f6ecbfb122d1/checks/second121/vendure).
-- **Agent behavior.** [Two Sierra implementations](https://second-121.samq2106.chatgpt.site/#proof) tried another card. Both issued a second $305 ticket on simulator copies using the same model family and scenario. [Archived sessions](https://github.com/SaiManas2106/flight-mcp-workbench/tree/e5051e1db985fe2c7853eedd0aa26b84c67e42ab/checks/second121/study) and [holdout cases](https://github.com/SaiManas2106/flight-mcp-workbench/tree/e5051e1db985fe2c7853eedd0aa26b84c67e42ab/checks/second121/holdout) show why counting bookings alone can miss cancellations.
+- **Agent behavior.** [Two Sierra implementations](https://second-121.samq2106.chatgpt.site/#proof) tried another card. Both issued a second $305 ticket on simulator copies using the same model family and scenario. [Archived sessions](../checks/second121/study) and [holdout cases](../checks/second121/holdout) show why counting bookings alone can miss cancellations.
 - **Fulfillment.** [Replay five notification schedules](https://second-121.samq2106.chatgpt.site/notification-tests.zip) to check if one simulated charge could cause two shipment instructions. No goods shipped.
 
 These are controlled experiments that I ran with synthetic data and Codex assistance. They do not establish production savings, independent adoption or safety beyond the cases tested. The [extended checker and replay source](https://github.com/SaiManas2106/flight-mcp-workbench/tree/codex/second-121-actions/checks/second121) live on a separate branch.

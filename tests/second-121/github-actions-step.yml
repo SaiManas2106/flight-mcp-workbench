@@ -1,0 +1,5 @@
+# Job step for an existing GitHub Actions workflow with a checkout and Node 22+.
+# Connect your project's own offline rule in tests/second-121/my-rule.cjs first.
+- name: Verify checkout decisions
+  working-directory: tests/second-121
+  run: node second121-flight.cjs ./my-rule.cjs
